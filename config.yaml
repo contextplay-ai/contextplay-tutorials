@@ -1,0 +1,6 @@
+# All values are synthetic. Keep the space at the end of each prefix.
+exhibit: Orbit
+room: Hall B
+opening: "10:30"
+release_prefix: "Visitor information: "
+draft_prefix: "Today: "

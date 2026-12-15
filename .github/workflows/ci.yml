@@ -1,0 +1,52 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: '0.10.8'
+          python-version: '3.13.12'
+          enable-cache: false
+      - name: Validate the pinned labs
+        run: |
+          grep -Ex '[a-f0-9]{40}' core.ref
+          bash -n scripts/check.sh
+          python3 -m py_compile tutorial.py
+          for track in python langgraph langchain deepagents adk crewai; do
+            test -s "labs/$track.md"
+            grep -Fq "(labs/$track.md)" README.md
+          done
+      - name: Run both orders against the public core
+        if: github.event.repository.private == false
+        run: |
+          git clone --no-checkout https://github.com/contextplay-ai/contextplay.git core
+          git -C core checkout --detach "$(cat core.ref)"
+          uv -C core sync --locked
+          bash scripts/check.sh
+  required:
+    name: Required checks
+    runs-on: ubuntu-24.04
+    if: ${{ always() }}
+    needs: verify
+    permissions: {}
+    steps:
+      - name: Require every verification job
+        env:
+          STATUS: ${{ needs.verify.result }}
+        run: test "$STATUS" = success
