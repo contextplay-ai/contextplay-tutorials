@@ -65,3 +65,7 @@ Each framework lab uses the pinned core's native runtime and the same local cata
 This runs both scope orders for the tutorial, then the plain Python and LangGraph lesson suites. If the core lives elsewhere, set `CONTEXTPLAY_CORE_DIR` to its checkout path. For an optional framework, run that lab's `examples.check` command in its own environment.
 
 See the [core example guide](https://github.com/contextplay-ai/contextplay/blob/main/examples/README.md) for observability, startup diagnostics, and standalone applications.
+
+## License
+
+[Apache License 2.0](LICENSE) · [Notices](NOTICE)
