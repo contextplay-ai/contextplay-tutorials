@@ -33,11 +33,10 @@ jobs:
             grep -Fq "(labs/$track.md)" README.md
           done
       - name: Run both orders against the public core
-        if: github.event.repository.private == false
         run: |
           git clone --no-checkout https://github.com/contextplay-ai/contextplay.git core
           git -C core checkout --detach "$(cat core.ref)"
-          uv -C core sync --locked
+          (cd core && uv sync --locked --python 3.13)
           bash scripts/check.sh
   required:
     name: Required checks

@@ -9,7 +9,7 @@ Install [uv](https://docs.astral.sh/uv/) and Git. Python 3.13 works across the s
 ```sh
 git clone https://github.com/contextplay-ai/contextplay.git core
 git -C core checkout --detach "$(cat core.ref)"
-uv -C core sync --locked --python 3.13
+(cd core && uv sync --locked --python 3.13)
 ```
 
 [core.ref](core.ref) points to the exact core revision used for these labs. Run the commands from this tutorials checkout unless a lab says otherwise.
