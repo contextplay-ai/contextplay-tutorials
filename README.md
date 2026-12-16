@@ -1,6 +1,17 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="brand/lockup-reverse.svg">
+    <img src="brand/lockup.svg" width="248" alt="ContextPlay">
+  </picture>
+</p>
+
 # ContextPlay tutorials
 
-Change a writer's prompt, then test the change on the writer alone and through the full workflow. The first lesson uses a synthetic museum catalog and an offline provider. Run it without a server or API key, then trace the same edit through the framework you use.
+**Change the context. Keep the code.** Start with one writer, then trace how a tool result reaches it. Compare both answers before deciding which instruction to keep.
+
+[Core](https://github.com/contextplay-ai/contextplay) · [Documentation](https://contextplay-ai.github.io/contextplay/docs/) · [Examples](https://github.com/contextplay-ai/contextplay-examples)
+
+The first lesson uses a synthetic museum catalog and an offline provider. Run it without a server or API key, then trace the same edit through the framework you use.
 
 ## Set up the pinned core
 
@@ -21,13 +32,7 @@ core/.venv/bin/python tutorial.py
 core/.venv/bin/python tutorial.py --workflow-first
 ```
 
-```mermaid
-flowchart LR
-    Explicit["Known exhibit fact"] --> Isolated["Answer"]
-    Entry["Exhibit name"] --> Research["Research"] --> Writer["Answer"]
-    Research --> Saved["Saved baseline input and request"]
-    Saved --> Isolated
-```
+![Replay the answer with an explicit or saved fact, or start from the exhibit name and run research first.](brand/replay-paths.svg)
 
 | Check | Expected result |
 | --- | --- |
@@ -64,7 +69,7 @@ Each framework lab uses the pinned core's native runtime and the same local cata
 
 This runs both scope orders for the tutorial, then the plain Python and LangGraph lesson suites. If the core lives elsewhere, set `CONTEXTPLAY_CORE_DIR` to its checkout path. For an optional framework, run that lab's `examples.check` command in its own environment.
 
-See the [core example guide](https://github.com/contextplay-ai/contextplay/blob/main/examples/README.md) for observability, startup diagnostics, and standalone applications.
+See the [core example guide](https://github.com/contextplay-ai/contextplay-examples) for observability, startup diagnostics, and standalone applications.
 
 ## License
 
