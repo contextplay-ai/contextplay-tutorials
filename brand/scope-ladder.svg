@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 416" role="img" aria-labelledby="title desc">
+<title id="title">Four replay scopes, from one call to the whole workflow</title>
+<desc id="desc">For the Research assistant example, prompt scope runs one call per arm, agent scope two, downstream scope four and workflow scope eight. Agent and downstream scopes appear in the Studio. Beginner pages use prompt scope and workflow scope.</desc>
+<rect width="800" height="416" rx="16" fill="#faf9f6"/>
+<text x="26" y="40" font-family="system-ui,sans-serif" font-size="17" fill="#605970">Calls per arm in the Research assistant example.</text>
+<g font-family="monospace" font-size="14" fill="#5137a4" letter-spacing="1"><text x="26" y="84">01 / PROMPT</text><text x="26" y="164">02 / AGENT · STUDIO</text><text x="26" y="244">03 / DOWNSTREAM · STUDIO</text><text x="26" y="324">04 / WORKFLOW</text></g>
+<g fill="#f0eafb"><rect x="300" y="66" width="400" height="44" rx="9"/><rect x="300" y="146" width="400" height="44" rx="9"/><rect x="300" y="226" width="400" height="44" rx="9"/><rect x="300" y="306" width="400" height="44" rx="9"/></g>
+<g fill="#5137a4"><rect x="300" y="66" width="50" height="44" rx="9"/><rect x="300" y="146" width="100" height="44" rx="9"/><rect x="300" y="226" width="200" height="44" rx="9"/><rect x="300" y="306" width="400" height="44" rx="9"/></g>
+<path d="M350 146V190M350 226V270M400 226V270M450 226V270M350 306V350M400 306V350M450 306V350M500 306V350M550 306V350M600 306V350M650 306V350" fill="none" stroke="#ffffff" stroke-width="2"/>
+<g font-family="system-ui,sans-serif" font-size="17"><text x="26" y="106" fill="#252033">Analyze once</text><text x="26" y="186" fill="#605970">Analyze, then verify</text><text x="26" y="266" fill="#605970">Analysis, Writing, Editing</text><text x="26" y="346" fill="#252033">Branches and all descendants</text></g>
+<g font-family="system-ui,sans-serif" font-size="18" fill="#252033"><text x="714" y="94">1 call</text><text x="714" y="174">2 calls</text><text x="714" y="254">4 calls</text><text x="714" y="334">8 calls</text></g>
+<text x="26" y="390" font-family="system-ui,sans-serif" font-size="17" fill="#252033">Beginner pages use prompt scope (01) and workflow scope (04).</text>
+</svg>

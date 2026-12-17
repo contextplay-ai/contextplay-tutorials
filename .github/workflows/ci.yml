@@ -38,14 +38,39 @@ jobs:
           git -C core checkout --detach "$(cat core.ref)"
           (cd core && uv sync --locked --python 3.13)
           bash scripts/check.sh
+  beginner:
+    name: Beginner program
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch the repositories the pages link to
+        run: |
+          for repo in contextplay contextplay-examples contextplay-docs; do
+            git clone --quiet --depth 1 "https://github.com/contextplay-ai/$repo.git" "$RUNNER_TEMP/$repo"
+          done
+      - name: Check style, links and scripts
+        env:
+          CONTEXTPLAY_CORE_DIR: ${{ runner.temp }}/contextplay
+          CONTEXTPLAY_EXAMPLES_DIR: ${{ runner.temp }}/contextplay-examples
+          CONTEXTPLAY_DOCS_DIR: ${{ runner.temp }}/contextplay-docs
+        run: bash scripts/check-beginner.sh --static
+      - name: Run the first replay from PyPI
+        env:
+          CONTEXTPLAY_EXAMPLES_DIR: ${{ runner.temp }}/contextplay-examples
+          CONTEXTPLAY_VERIFY_DIR: ${{ runner.temp }}/verify
+        run: bash verify/wp1.sh
   required:
     name: Required checks
     runs-on: ubuntu-24.04
     if: ${{ always() }}
-    needs: verify
+    needs: [verify, beginner]
     permissions: {}
     steps:
       - name: Require every verification job
         env:
           STATUS: ${{ needs.verify.result }}
-        run: test "$STATUS" = success
+          BEGINNER: ${{ needs.beginner.result }}
+        run: test "$STATUS" = success && test "$BEGINNER" = success

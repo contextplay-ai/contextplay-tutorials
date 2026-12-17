@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" role="img" aria-labelledby="title desc">
+<title id="title">The beginner learning path</title>
+<desc id="desc">Six stages in order: before you begin, first replay, read the report, pick your framework, playbook, what next. The first replay is highlighted because it gives the first output in about 10 minutes. Gallery, glossary, troubleshooting and FAQ stay one click away from every stage.</desc>
+<rect width="800" height="370" rx="16" fill="#faf9f6"/>
+<g font-family="monospace" font-size="14" fill="#5137a4" letter-spacing="1"><text x="26" y="36">01 / LEARNING PATH</text><text x="26" y="282">02 / ALWAYS ONE CLICK AWAY</text></g>
+<path d="M254 85H286M514 85H546M660 118V145H140V172M254 205H286M514 205H546" fill="none" stroke="#5137a4" stroke-width="2"/>
+<path fill="#5137a4" d="M286 85l-10-6v12zM546 85l-10-6v12zM140 172l-6-10h12zM286 205l-10-6v12zM546 205l-10-6v12z"/>
+<g fill="#f0eafb"><rect x="26" y="52" width="228" height="66" rx="9"/><rect x="546" y="52" width="228" height="66" rx="9"/><rect x="26" y="172" width="228" height="66" rx="9"/><rect x="286" y="172" width="228" height="66" rx="9"/><rect x="546" y="172" width="228" height="66" rx="9"/>
+<rect x="26" y="298" width="169" height="46" rx="9"/><rect x="219" y="298" width="169" height="46" rx="9"/><rect x="412" y="298" width="169" height="46" rx="9"/><rect x="605" y="298" width="169" height="46" rx="9"/></g>
+<rect x="286" y="52" width="228" height="66" rx="9" fill="#5137a4"/>
+<g font-family="system-ui,sans-serif" font-size="18" fill="#252033" text-anchor="middle">
+<text x="140" y="81">0 Before you begin</text><text x="660" y="81">2 Read the report</text>
+<text x="140" y="201">3 Pick your framework</text><text x="400" y="201">4 Playbook</text><text x="660" y="201">5 What next</text>
+<text x="110" y="327">Gallery</text><text x="303" y="327">Glossary</text><text x="496" y="327">Troubleshooting</text><text x="689" y="327">FAQ</text>
+<g font-size="17" fill="#605970"><text x="140" y="104">5 min</text><text x="660" y="104">10 min</text><text x="140" y="224">15 to 20 min</text><text x="400" y="224">60 to 90 min</text><text x="660" y="224">5 min</text></g>
+<g fill="white"><text x="400" y="81">1 First replay</text><text x="400" y="104" font-size="17">10 min · first output</text></g></g></svg>
