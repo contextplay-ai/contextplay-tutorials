@@ -13,6 +13,20 @@
 
 The first lesson uses a synthetic museum catalog and an offline provider. Run it without a server or API key, then trace the same edit through the framework you use.
 
+## New to ContextPlay?
+
+Start with the beginner program. The first replay needs Git to clone this repository, Python 3.11 or newer and one package from PyPI. No Rust, uv, core clone, server or model key. In about 10 minutes you see the baseline and candidate answers for one edit, in prompt scope and in workflow scope.
+
+| Section | What you will do |
+| --- | --- |
+| [Start here](start/README.md) | Check your install, run a first replay and read the report |
+| [Quickstarts](quickstarts/README.md) | Run one example in your framework, then edit one call. Plain Python, LangGraph, LangChain, Deep Agents, Google ADK, CrewAI and Node.js replay the edit. Go and Java observe only. Java builds its client from a core checkout and needs JDK 25, uv, Python 3.13 and `gofmt`. |
+| [Gallery](gallery/README.md) | Find every runnable example, rated Beginner, Intermediate or Advanced, with its expected output |
+| [Playbook](playbook/README.md) | Follow six plays from finding the call to a recorded decision |
+| [Reference](reference/README.md) | Look up a term, an error message, a first-day question or a route onward |
+
+The labs below go deeper and use the pinned core. Authors adding pages follow [AUTHORING.md](AUTHORING.md).
+
 ## Set up the pinned core
 
 Install [uv](https://docs.astral.sh/uv/) and Git. Python 3.13 works across the six lab environments. Installation downloads code and packages. Lesson execution uses local fixtures.

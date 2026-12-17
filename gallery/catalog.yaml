@@ -1,0 +1,1170 @@
+# Machine-readable list of every example in the gallery. gallery/README.md shows the same rows.
+# Paths are relative to the root of the repository named in `repo`.
+# `source` names a file in which `quote` appears verbatim. `source: run` means the
+# string was copied from a run, and verify/wp5.sh repeats that run when it can.
+# Checked by verify/wp5.sh against local checkouts of the three repositories.
+# `install` is the path letter from start/before-you-begin.md needed to run and observe.
+# Replay on a standalone chain always needs path B+. `guide` names a program page
+# that walks through the entry when it is not a quickstart.
+format: 1
+
+repositories:
+  contextplay-examples: {github: "https://github.com/contextplay-ai/contextplay-examples/blob/main/", env: CONTEXTPLAY_EXAMPLES_DIR}
+  contextplay: {github: "https://github.com/contextplay-ai/contextplay/blob/main/", env: CONTEXTPLAY_CORE_DIR}
+  contextplay-tutorials: {github: "https://github.com/contextplay-ai/contextplay-tutorials/blob/main/", env: CONTEXTPLAY_TUTORIALS_DIR}
+
+# Ratings reuse the labels printed in the example tables of README.md and standalone.md.
+ratings:
+  Beginner: One model call, or two calls with a handoff.
+  Intermediate: A tool call is involved.
+  Advanced: Several agents, orchestration, streaming, or observation outside Python.
+
+# Two different sets share the count 24. Neither contains the other.
+sets:
+  standalone:
+    count: 24
+    called: ["24 independent scripts", "24 files"]
+    where: "<track>/standalone/{prompt,chain,tools,team}.py"
+    imports_contextplay: false
+    summary: Ordinary framework apps. Run unchanged, observe with scripts/observe.py, replay the chain with its replay.yaml.
+  museum:
+    count: 24
+    called: ["24 instrumented examples", "instrumented museum lesson"]
+    where: "<track>/{prompt,chain,tools,team}.py"
+    imports_contextplay: true
+    summary: The Orbit lessons. Each file emits observation events through the SDK. The comparison runner tries a draft in both scopes.
+  starter: {summary: Smallest SDK programs that compare a baseline and a candidate.}
+  observation: {summary: Go and Java museum lessons. Observation only. No local editing or replay.}
+  streaming: {summary: Provider and callback streams with complete, incomplete, cancelled and failed outcomes.}
+
+fixtures: [museum, tide, parcel, inventory, release-notes, studio]
+
+entries:
+
+  - id: "standalone-python-prompt"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "prompt"
+    fixture: "parcel"
+    repo: "contextplay-examples"
+    path: "python/standalone/prompt.py"
+    teaches: "One fixture model call formats a handling label."
+    expected: "FRAGILE | Glass jars"
+    source: {path: "tests/standalone.py", quote: "FRAGILE | Glass jars"}
+    can: [run, observe]
+    install: "B"
+    quickstart: "python"
+    verify: "always"
+
+  - id: "standalone-python-chain"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "chain"
+    fixture: "parcel"
+    repo: "contextplay-examples"
+    path: "python/standalone/chain.py"
+    teaches: "The first model call normalizes the contents. The second uses the normalized text to format the label."
+    expected: "FRAGILE | Glass Laboratory Jars"
+    source: {path: "tests/standalone.py", quote: "FRAGILE | Glass Laboratory Jars"}
+    can: [run, observe, replay]
+    install: "B"
+    quickstart: "python"
+    verify: "always"
+    replay: {profile: "python/standalone/replay.yaml", candidate: "HANDLE GENTLY | Glass Laboratory Jars", source: "run", install: "B+"}
+
+  - id: "standalone-python-tools"
+    set: "standalone"
+    rating: "Intermediate"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "tools"
+    fixture: "parcel"
+    repo: "contextplay-examples"
+    path: "python/standalone/tools.py"
+    teaches: "A local manifest lookup supplies the destination for a routing label."
+    expected: "P-104 | ROUTE TO Dock 7"
+    source: {path: "tests/standalone.py", quote: "P-104 | ROUTE TO Dock 7"}
+    can: [run, observe]
+    install: "B"
+    quickstart: "python"
+    verify: "always"
+
+  - id: "standalone-python-team"
+    set: "standalone"
+    rating: "Advanced"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "team"
+    fixture: "parcel"
+    repo: "contextplay-examples"
+    path: "python/standalone/team.py"
+    teaches: "The routing researcher passes the lookup result to the label writer."
+    expected: "P-104 | DISPATCH TO Dock 7"
+    source: {path: "tests/standalone.py", quote: "P-104 | DISPATCH TO Dock 7"}
+    can: [run, observe]
+    install: "B"
+    quickstart: "python"
+    verify: "always"
+
+  - id: "standalone-langgraph-prompt"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "prompt"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langgraph/standalone/prompt.py"
+    teaches: "One model call drafts a reminder."
+    expected: "Check the tide board before opening North Pier."
+    source: {path: "tests/standalone.py", quote: "Check the tide board before opening North Pier."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "langgraph"
+    verify: "frameworks"
+
+  - id: "standalone-langgraph-chain"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "chain"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langgraph/standalone/chain.py"
+    teaches: "A second model call receives the time extracted by the first."
+    expected: "Open the survey gate at 06:40."
+    source: {path: "tests/standalone.py", quote: "Open the survey gate at 06:40."}
+    can: [run, observe, replay]
+    install: "B"
+    quickstart: "langgraph"
+    verify: "frameworks"
+    replay: {profile: "langgraph/standalone/replay.yaml", candidate: "Close the survey gate at 06:40.", source: "replay.md", install: "B+"}
+
+  - id: "standalone-langgraph-tools"
+    set: "standalone"
+    rating: "Intermediate"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "tools"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langgraph/standalone/tools.py"
+    teaches: "The model requests `read_tide_board` and uses its returned reading."
+    expected: "North Pier: low tide at 06:40."
+    source: {path: "tests/standalone.py", quote: "North Pier: low tide at 06:40."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "langgraph"
+    verify: "frameworks"
+
+  - id: "standalone-langgraph-team"
+    set: "standalone"
+    rating: "Advanced"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "team"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langgraph/standalone/team.py"
+    teaches: "The survey agent calls the tool and the dispatch agent receives its result."
+    expected: "Field dispatch for North Pier: low tide at 06:40."
+    source: {path: "tests/standalone.py", quote: "Field dispatch for North Pier: low tide at 06:40."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "langgraph"
+    verify: "frameworks"
+
+  - id: "standalone-langchain-prompt"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "prompt"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langchain/standalone/prompt.py"
+    teaches: "One model call drafts a reminder."
+    expected: "Check the tide board before opening North Pier."
+    source: {path: "tests/standalone.py", quote: "Check the tide board before opening North Pier."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "langchain"
+    verify: "frameworks"
+
+  - id: "standalone-langchain-chain"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "chain"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langchain/standalone/chain.py"
+    teaches: "A second model call receives the time extracted by the first."
+    expected: "Open the survey gate at 06:40."
+    source: {path: "tests/standalone.py", quote: "Open the survey gate at 06:40."}
+    can: [run, observe, replay]
+    install: "B"
+    quickstart: "langchain"
+    verify: "frameworks"
+    replay: {profile: "langchain/standalone/replay.yaml", candidate: "Close the survey gate at 06:40.", source: "replay.md", install: "B+"}
+
+  - id: "standalone-langchain-tools"
+    set: "standalone"
+    rating: "Intermediate"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "tools"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langchain/standalone/tools.py"
+    teaches: "The model requests `read_tide_board` and uses its returned reading."
+    expected: "North Pier: low tide at 06:40."
+    source: {path: "tests/standalone.py", quote: "North Pier: low tide at 06:40."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "langchain"
+    verify: "frameworks"
+
+  - id: "standalone-langchain-team"
+    set: "standalone"
+    rating: "Advanced"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "team"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "langchain/standalone/team.py"
+    teaches: "The survey agent calls the tool and the dispatch agent receives its result."
+    expected: "Field dispatch for North Pier: low tide at 06:40."
+    source: {path: "tests/standalone.py", quote: "Field dispatch for North Pier: low tide at 06:40."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "langchain"
+    verify: "frameworks"
+
+  - id: "standalone-deepagents-prompt"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "prompt"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "deepagents/standalone/prompt.py"
+    teaches: "One model call drafts a reminder."
+    expected: "Check the tide board before opening North Pier."
+    source: {path: "tests/standalone.py", quote: "Check the tide board before opening North Pier."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "deepagents"
+    verify: "frameworks"
+
+  - id: "standalone-deepagents-chain"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "chain"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "deepagents/standalone/chain.py"
+    teaches: "A second model call receives the time extracted by the first."
+    expected: "Open the survey gate at 06:40."
+    source: {path: "tests/standalone.py", quote: "Open the survey gate at 06:40."}
+    can: [run, observe, replay]
+    install: "B"
+    quickstart: "deepagents"
+    verify: "frameworks"
+    replay: {profile: "deepagents/standalone/replay.yaml", candidate: "Close the survey gate at 06:40.", source: "replay.md", install: "B+"}
+
+  - id: "standalone-deepagents-tools"
+    set: "standalone"
+    rating: "Intermediate"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "tools"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "deepagents/standalone/tools.py"
+    teaches: "The model requests `read_tide_board` and uses its returned reading."
+    expected: "North Pier: low tide at 06:40."
+    source: {path: "tests/standalone.py", quote: "North Pier: low tide at 06:40."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "deepagents"
+    verify: "frameworks"
+
+  - id: "standalone-deepagents-team"
+    set: "standalone"
+    rating: "Advanced"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "team"
+    fixture: "tide"
+    repo: "contextplay-examples"
+    path: "deepagents/standalone/team.py"
+    teaches: "The survey agent calls the tool and the dispatch agent receives its result."
+    expected: "Field dispatch for North Pier: low tide at 06:40."
+    source: {path: "tests/standalone.py", quote: "Field dispatch for North Pier: low tide at 06:40."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "deepagents"
+    verify: "frameworks"
+
+  - id: "standalone-adk-prompt"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "prompt"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "adk/standalone/prompt.py"
+    teaches: "Give a writer one repair request."
+    expected: "Order note: Gasket kit GX-42 is needed Friday."
+    source: {path: "tests/standalone.py", quote: "Order note: Gasket kit GX-42 is needed Friday."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "adk"
+    verify: "frameworks"
+
+  - id: "standalone-adk-chain"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "chain"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "adk/standalone/chain.py"
+    teaches: "Pass an extractor's draft to a writer using ADK session state."
+    expected: "Dispatch note: Reserve two Gasket kit GX-42 units."
+    source: {path: "tests/standalone.py", quote: "Dispatch note: Reserve two Gasket kit GX-42 units."}
+    can: [run, observe, replay]
+    install: "B"
+    quickstart: "adk"
+    verify: "frameworks"
+    replay: {profile: "adk/standalone/replay.yaml", candidate: "Priority dispatch: Reserve two Gasket kit GX-42 units.", source: "run", install: "B+"}
+
+  - id: "standalone-adk-tools"
+    set: "standalone"
+    rating: "Intermediate"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "tools"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "adk/standalone/tools.py"
+    teaches: "Ask ADK to run `lookup_supplier` and use the returned stock record."
+    expected: "Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday."
+    source: {path: "tests/standalone.py", quote: "Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "adk"
+    verify: "frameworks"
+
+  - id: "standalone-adk-team"
+    set: "standalone"
+    rating: "Advanced"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "team"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "adk/standalone/team.py"
+    teaches: "Give tool access to a researcher and pass the findings to a writer."
+    expected: "Buyer brief: Cedar Parts has 7 GX-42 kits and ships Thursday. Reserve two kits today."
+    source: {path: "tests/standalone.py", quote: "Buyer brief: Cedar Parts has 7 GX-42 kits and ships Thursday. Reserve two kits today."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "adk"
+    verify: "frameworks"
+
+  - id: "standalone-crewai-prompt"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "prompt"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "crewai/standalone/prompt.py"
+    teaches: "Give a writer one repair request."
+    expected: "Order note: Gasket kit GX-42 is needed Friday."
+    source: {path: "tests/standalone.py", quote: "Order note: Gasket kit GX-42 is needed Friday."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "crewai"
+    verify: "frameworks"
+
+  - id: "standalone-crewai-chain"
+    set: "standalone"
+    rating: "Beginner"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "chain"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "crewai/standalone/chain.py"
+    teaches: "Pass an extraction task's output to a writer via task context."
+    expected: "Dispatch note: Reserve two Gasket kit GX-42 units."
+    source: {path: "tests/standalone.py", quote: "Dispatch note: Reserve two Gasket kit GX-42 units."}
+    can: [run, observe, replay]
+    install: "B"
+    quickstart: "crewai"
+    verify: "frameworks"
+    replay: {profile: "crewai/standalone/replay.yaml", candidate: "Priority dispatch: Reserve two Gasket kit GX-42 units.", source: "run", install: "B+"}
+
+  - id: "standalone-crewai-tools"
+    set: "standalone"
+    rating: "Intermediate"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "tools"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "crewai/standalone/tools.py"
+    teaches: "Issue a local `lookup_supplier` action through the CrewAI tool loop."
+    expected: "Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday."
+    source: {path: "tests/standalone.py", quote: "Stock note: Cedar Parts has 7 GX-42 kits and ships Thursday."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "crewai"
+    verify: "frameworks"
+
+  - id: "standalone-crewai-team"
+    set: "standalone"
+    rating: "Advanced"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "team"
+    fixture: "inventory"
+    repo: "contextplay-examples"
+    path: "crewai/standalone/team.py"
+    teaches: "Give tool access to a researcher and pass the findings to a writer."
+    expected: "Buyer brief: Cedar Parts has 7 GX-42 kits and ships Thursday. Reserve two kits today."
+    source: {path: "tests/standalone.py", quote: "Buyer brief: Cedar Parts has 7 GX-42 kits and ships Thursday. Reserve two kits today."}
+    can: [run, observe]
+    install: "B"
+    quickstart: "crewai"
+    verify: "frameworks"
+
+  - id: "museum-python-prompt"
+    set: "museum"
+    rating: "Beginner"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "python/prompt.py"
+    teaches: "Call a binding"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "python"
+    lab: "labs/python.md"
+    verify: "always"
+
+  - id: "museum-python-chain"
+    set: "museum"
+    rating: "Beginner"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "python/chain.py"
+    teaches: "Pass a result"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "python"
+    lab: "labs/python.md"
+    verify: "always"
+
+  - id: "museum-python-tools"
+    set: "museum"
+    rating: "Intermediate"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "python/tools.py"
+    teaches: "Observe a function"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "python"
+    lab: "labs/python.md"
+    verify: "always"
+
+  - id: "museum-python-team"
+    set: "museum"
+    rating: "Advanced"
+    framework: "Plain Python"
+    track: "python"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "python/team.py"
+    teaches: "Split roles"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "python"
+    lab: "labs/python.md"
+    verify: "always"
+
+  - id: "museum-langgraph-prompt"
+    set: "museum"
+    rating: "Beginner"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langgraph/prompt.py"
+    teaches: "Wrap a node"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langgraph"
+    lab: "labs/langgraph.md"
+    verify: "frameworks"
+
+  - id: "museum-langgraph-chain"
+    set: "museum"
+    rating: "Beginner"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langgraph/chain.py"
+    teaches: "Discover edges"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langgraph"
+    lab: "labs/langgraph.md"
+    verify: "frameworks"
+
+  - id: "museum-langgraph-tools"
+    set: "museum"
+    rating: "Intermediate"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langgraph/tools.py"
+    teaches: "Dispatch a ToolNode"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langgraph"
+    lab: "labs/langgraph.md"
+    verify: "frameworks"
+
+  - id: "museum-langgraph-team"
+    set: "museum"
+    rating: "Advanced"
+    framework: "LangGraph"
+    track: "langgraph"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langgraph/team.py"
+    teaches: "Fork subgraph output"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langgraph"
+    lab: "labs/langgraph.md"
+    verify: "frameworks"
+
+  - id: "museum-langchain-prompt"
+    set: "museum"
+    rating: "Beginner"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langchain/prompt.py"
+    teaches: "Add middleware"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langchain"
+    lab: "labs/langchain.md"
+    verify: "frameworks"
+
+  - id: "museum-langchain-chain"
+    set: "museum"
+    rating: "Beginner"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langchain/chain.py"
+    teaches: "Compose runnables"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langchain"
+    lab: "labs/langchain.md"
+    verify: "frameworks"
+
+  - id: "museum-langchain-tools"
+    set: "museum"
+    rating: "Intermediate"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langchain/tools.py"
+    teaches: "Return a tool message"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langchain"
+    lab: "labs/langchain.md"
+    verify: "frameworks"
+
+  - id: "museum-langchain-team"
+    set: "museum"
+    rating: "Advanced"
+    framework: "LangChain"
+    track: "langchain"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "langchain/team.py"
+    teaches: "Expose an agent as a tool"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "langchain"
+    lab: "labs/langchain.md"
+    verify: "frameworks"
+
+  - id: "museum-deepagents-prompt"
+    set: "museum"
+    rating: "Beginner"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "deepagents/prompt.py"
+    teaches: "Observe a writer"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "deepagents"
+    lab: "labs/deepagents.md"
+    verify: "frameworks"
+
+  - id: "museum-deepagents-chain"
+    set: "museum"
+    rating: "Beginner"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "deepagents/chain.py"
+    teaches: "Isolate histories"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "deepagents"
+    lab: "labs/deepagents.md"
+    verify: "frameworks"
+
+  - id: "museum-deepagents-tools"
+    set: "museum"
+    rating: "Intermediate"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "deepagents/tools.py"
+    teaches: "Record a source"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "deepagents"
+    lab: "labs/deepagents.md"
+    verify: "frameworks"
+
+  - id: "museum-deepagents-team"
+    set: "museum"
+    rating: "Advanced"
+    framework: "Deep Agents"
+    track: "deepagents"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "deepagents/team.py"
+    teaches: "Delegate a task"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "deepagents"
+    lab: "labs/deepagents.md"
+    verify: "frameworks"
+
+  - id: "museum-adk-prompt"
+    set: "museum"
+    rating: "Beginner"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "adk/prompt.py"
+    teaches: "Run an agent"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "adk"
+    lab: "labs/adk.md"
+    verify: "frameworks"
+
+  - id: "museum-adk-chain"
+    set: "museum"
+    rating: "Beginner"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "adk/chain.py"
+    teaches: "Pass session state"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "adk"
+    lab: "labs/adk.md"
+    verify: "frameworks"
+
+  - id: "museum-adk-tools"
+    set: "museum"
+    rating: "Intermediate"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "adk/tools.py"
+    teaches: "Call a function"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "adk"
+    lab: "labs/adk.md"
+    verify: "frameworks"
+
+  - id: "museum-adk-team"
+    set: "museum"
+    rating: "Advanced"
+    framework: "Google ADK"
+    track: "adk"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "adk/team.py"
+    teaches: "Sequence agents"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "adk"
+    lab: "labs/adk.md"
+    verify: "frameworks"
+
+  - id: "museum-crewai-prompt"
+    set: "museum"
+    rating: "Beginner"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "crewai/prompt.py"
+    teaches: "Assign a task"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "crewai"
+    lab: "labs/crewai.md"
+    verify: "frameworks"
+
+  - id: "museum-crewai-chain"
+    set: "museum"
+    rating: "Beginner"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "crewai/chain.py"
+    teaches: "Supply task context"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "crewai"
+    lab: "labs/crewai.md"
+    verify: "frameworks"
+
+  - id: "museum-crewai-tools"
+    set: "museum"
+    rating: "Intermediate"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "crewai/tools.py"
+    teaches: "Enable a task tool"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "crewai"
+    lab: "labs/crewai.md"
+    verify: "frameworks"
+
+  - id: "museum-crewai-team"
+    set: "museum"
+    rating: "Advanced"
+    framework: "CrewAI"
+    track: "crewai"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "crewai/team.py"
+    teaches: "Build a crew"
+    expected: "Visitor information: Orbit opens at 10:30 in Hall B."
+    source: {path: "README.md", quote: "Visitor information: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe, replay]
+    install: "B"
+    replay_install: "C"
+    quickstart: "crewai"
+    lab: "labs/crewai.md"
+    verify: "frameworks"
+
+  - id: "starter-python-quickstart"
+    set: "starter"
+    rating: "Beginner"
+    framework: "Plain Python"
+    track: "python"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "python/quickstart.py"
+    teaches: "Render an edited request, call a provider and compose two steps in an Experiment."
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    also: "rejected before inference"
+    source: {path: "README.md", quote: "Changed input      rejected before inference"}
+    can: [run, replay]
+    install: "B"
+    quickstart: "python"
+    verify: "always"
+
+  - id: "starter-tutorial"
+    set: "starter"
+    rating: "Beginner"
+    framework: "Plain Python"
+    track: "python"
+    fixture: "museum"
+    repo: "contextplay-tutorials"
+    path: "tutorial.py"
+    teaches: "Try one edit in both scopes, then reject a changed saved input."
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    also: "rejected before inference"
+    source: {path: "README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, replay]
+    install: "A"
+    quickstart: "python"
+    guide: "start/first-replay.md"
+    verify: "always"
+
+  - id: "starter-node-experiment"
+    set: "starter"
+    rating: "Beginner"
+    framework: "Node.js"
+    track: "node"
+    fixture: "tide"
+    repo: "contextplay"
+    path: "sdk/typescript/README.md"
+    snippet: "experiment.mjs"
+    teaches: "Run one edit in both scopes with two plain functions."
+    expected: "Open at 06:40 → Close at 06:40"
+    source: {path: "sdk/typescript/README.md", quote: "Close at 06:40"}
+    can: [run, replay]
+    install: "E"
+    quickstart: "node"
+    verify: "node"
+
+  - id: "observation-go-prompt"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Go"
+    track: "go"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "go/main.go"
+    teaches: "Answer from a supplied fact"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "go/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "go"
+    verify: "go"
+
+  - id: "observation-go-chain"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Go"
+    track: "go"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "go/main.go"
+    teaches: "Research from a supplied fact, then answer"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "go/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "go"
+    verify: "go"
+
+  - id: "observation-go-tools"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Go"
+    track: "go"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "go/main.go"
+    teaches: "Read the catalog, then answer"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "go/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "go"
+    verify: "go"
+
+  - id: "observation-go-team"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Go"
+    track: "go"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "go/main.go"
+    teaches: "A researcher reads the catalog and researches. A guide answers and stages one message for preview."
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "go/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "go"
+    verify: "go"
+
+  - id: "observation-java-prompt"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Java"
+    track: "java"
+    lesson: "prompt"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "jvm/Museum.java"
+    teaches: "Model callback `answer`"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "jvm/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "java"
+    verify: "java"
+
+  - id: "observation-java-chain"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Java"
+    track: "java"
+    lesson: "chain"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "jvm/Museum.java"
+    teaches: "Model callbacks `research`, `answer`"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "jvm/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "java"
+    verify: "java"
+
+  - id: "observation-java-tools"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Java"
+    track: "java"
+    lesson: "tools"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "jvm/Museum.java"
+    teaches: "Model callback `answer` after one catalog read"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "jvm/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "java"
+    verify: "java"
+
+  - id: "observation-java-team"
+    set: "observation"
+    rating: "Advanced"
+    framework: "Java"
+    track: "java"
+    lesson: "team"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "jvm/Museum.java"
+    teaches: "`research`, `answer` under separate agents, one staged message"
+    expected: "Today: Orbit opens at 10:30 in Hall B."
+    source: {path: "jvm/README.md", quote: "Today: Orbit opens at 10:30 in Hall B."}
+    can: [run, observe]
+    install: "F"
+    quickstart: "java"
+    verify: "java"
+
+  - id: "streaming-python-push"
+    set: "streaming"
+    rating: "Advanced"
+    framework: "Plain Python"
+    track: "python"
+    mode: "complete"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "streaming/push.py"
+    teaches: "Count callback delivery, then compare a sequence gap, early stop, cancellation and retry."
+    expected: "complete"
+    gap: "incomplete"
+    source: {path: "streaming/README.md", quote: "| `gap` | The provider skips sequence 2 | incomplete |"}
+    can: [run, observe]
+    install: "B"
+    quickstart: "python"
+    verify: "always"
+
+  - id: "streaming-node-push"
+    set: "streaming"
+    rating: "Advanced"
+    framework: "Node.js"
+    track: "node"
+    mode: "complete"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "streaming/push.mjs"
+    teaches: "The same callback stream with the Node.js SDK built from source."
+    expected: "complete"
+    gap: "incomplete"
+    source: {path: "streaming/README.md", quote: "| `complete` | Events 1, 2, 3 with a final marker on 3 and normal end | complete |"}
+    can: [run, observe]
+    install: "core"
+    quickstart: "node"
+    verify: "none"
+
+  - id: "streaming-go-pull"
+    set: "streaming"
+    rating: "Advanced"
+    framework: "Go"
+    track: "go"
+    mode: "complete"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "go/stream/main.go"
+    teaches: "Pass native chunks through one model callback and check pull and close counts."
+    expected: "complete"
+    source: {path: "go/stream/README.md", quote: "| `complete` (default) | `complete` |"}
+    can: [run, observe]
+    install: "F"
+    quickstart: "go"
+    verify: "go"
+
+  - id: "streaming-java-pull"
+    set: "streaming"
+    rating: "Advanced"
+    framework: "Java"
+    track: "java"
+    mode: "complete"
+    fixture: "museum"
+    repo: "contextplay-examples"
+    path: "jvm/stream/StreamMuseum.java"
+    teaches: "Wrap one provider stream in the answer callback and keep native chunks intact."
+    expected: "complete"
+    source: {path: "jvm/stream/README.md", quote: "| `complete` | Three sequential chunks with a final marker, followed by EOF |"}
+    can: [run, observe]
+    install: "F"
+    quickstart: "java"
+    verify: "java"
