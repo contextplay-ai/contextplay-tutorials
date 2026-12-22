@@ -5,7 +5,10 @@ Fails on:
   - a relative link or image whose target file does not exist,
   - a #anchor that no heading or explicit id in the target page provides,
   - an absolute GitHub link (contextplay-ai/<repo>/blob|tree/main/<path>) or a
-    handbook link whose file is missing from a local checkout of that repository.
+    handbook link whose file is missing from origin/main in a local checkout of that
+    repository, or from the working tree when the link stays in the page's own
+    repository. Run git fetch first: the checker reads the local origin/main ref.
+    A checkout without that ref is checked in its working tree with a WARN line.
     A repository without a local checkout is reported and skipped.
 
 Other external URLs are counted and listed with --list-external, never fetched.
@@ -13,19 +16,18 @@ Other external URLs are counted and listed with --list-external, never fetched.
 Usage:
   python3 scripts/check_links.py [--list-external] [--tutorials-ref REF] [FILE_OR_DIR ...]
 
---tutorials-ref REF checks contextplay-tutorials/blob/main links against the Git
-ref REF of this repository (for example origin/main) instead of the working tree.
-Use it on contextplay-docs/start-here.md before merging the docs branch: the
-links say main, so the files must already be on main.
+--tutorials-ref REF checks every contextplay-tutorials/blob/main link against the Git
+ref REF of this repository, including links from this repository's own pages.
 
 With no arguments it checks README.md, AUTHORING.md and every Markdown file under
-start/, quickstarts/, gallery/, playbook/ and reference/. Local checkouts are found
+start/, quickstarts/, gallery/, playbook/, reference/ and labs/. Local checkouts are found
 in the parent directory of this repository, or through CONTEXTPLAY_<NAME>_DIR
 (for example CONTEXTPLAY_EXAMPLES_DIR, CONTEXTPLAY_CORE_DIR, CONTEXTPLAY_DOCS_DIR).
 """
 from __future__ import annotations
 
 import argparse
+import functools
 import os
 import re
 import subprocess
@@ -35,7 +37,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
-PROGRAM_DIRS = ("start", "quickstarts", "gallery", "playbook", "reference")
+PROGRAM_DIRS = ("start", "quickstarts", "gallery", "playbook", "reference", "labs")
 TOP_FILES = ("README.md", "AUTHORING.md")
 
 ORG = "contextplay-ai"
@@ -127,17 +129,45 @@ def anchors_of(path: Path, text: str | None = None) -> set[str]:
     return found
 
 
-def check_at_ref(ref: str, rel: str, anchor: str | None, where: str, errors: list[str]) -> None:
-    """Check a tutorials path (and anchor) as it exists at a Git ref, not in the working tree."""
+@functools.cache
+def git(repo: Path, *args: str) -> str | None:
+    """Output of a read-only Git command in a checkout, or None when it fails."""
+    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, encoding="utf-8")
+    return done.stdout if done.returncode == 0 else None
+
+
+@functools.cache
+def main_ref(repo: Path) -> str | None:
+    """origin/main when this folder is a checkout holding that ref. A plain copy inside another repository is not."""
+    top = git(repo, "rev-parse", "--show-toplevel")
+    if top and Path(top.strip()).resolve() == repo.resolve() and git(repo, "rev-parse", "--verify", "origin/main^{commit}"):
+        return "origin/main"
+    print(f"WARN no origin/main ref in {repo}: checking its links in the working tree")
+    return None
+
+
+def check_at_ref(repo: Path, ref: str, rel: str, anchor: str | None, where: str, errors: list[str]) -> None:
+    """Check a path (and anchor) as it exists at a Git ref, not in the working tree."""
     spec = f"{ref}:{rel}".rstrip("/")
-    kind = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-t", spec], capture_output=True, text=True)
-    if kind.returncode != 0:
-        errors.append(f"{where}: missing at {ref}: {rel}")
+    kind = git(repo, "cat-file", "-t", spec)
+    if kind is None:
+        errors.append(f"{where}: missing at {ref} in {repo.name}: {rel}")
         return
-    if anchor and rel.endswith(".md") and kind.stdout.strip() == "blob":
-        text = subprocess.run(["git", "-C", str(ROOT), "show", spec], capture_output=True, text=True).stdout
-        if unquote(anchor).lower() not in anchors_of(Path(spec), text):
-            errors.append(f"{where}: no anchor #{anchor} in {rel} at {ref}")
+    if anchor and rel.endswith(".md") and kind.strip() == "blob":
+        if unquote(anchor).lower() not in anchors_of(repo / spec, git(repo, "show", spec)):
+            errors.append(f"{where}: no anchor #{anchor} in {rel} at {ref} in {repo.name}")
+
+
+def check_main(name: str, repo: Path, rel: str, anchor: str | None, md: Path, where: str, errors: list[str]) -> None:
+    """Check a link to a repository's main branch. A page's own repository merges with it, so use the working tree."""
+    if name == "contextplay-tutorials" and TUTORIALS_REF:
+        ref = TUTORIALS_REF
+    else:
+        ref = None if md.is_relative_to(repo.resolve()) else main_ref(repo)
+    if ref:
+        check_at_ref(repo, ref, rel, anchor, where, errors)
+    else:
+        check_target(repo / rel if rel else repo, anchor, where, errors)
 
 
 def targets(line: str) -> list[str]:
@@ -160,7 +190,7 @@ def check_target(path: Path, anchor: str | None, where: str, errors: list[str]) 
             errors.append(f"{where}: no anchor #{anchor} in {path}")
 
 
-def check_github(url: str, where: str, errors: list[str], skipped: set[str]) -> bool:
+def check_github(url: str, md: Path, where: str, errors: list[str], skipped: set[str]) -> bool:
     """Handle known absolute links. Return True when the URL was recognised."""
     parts = urlsplit(url)
     if url.startswith(HANDBOOK):
@@ -172,7 +202,7 @@ def check_github(url: str, where: str, errors: list[str], skipped: set[str]) -> 
         if not page.endswith(".html"):
             errors.append(f"{where}: handbook link without a page: {url}")
             return True
-        check_target(repo / (page[:-5] + ".md"), parts.fragment or None, where, errors)
+        check_main("contextplay-docs", repo, page[:-5] + ".md", parts.fragment or None, md, where, errors)
         return True
     if parts.netloc != "github.com":
         return False
@@ -184,7 +214,7 @@ def check_github(url: str, where: str, errors: list[str], skipped: set[str]) -> 
         if local_repo(name) is None:
             skipped.add(name)
         elif parts.fragment and name != "contextplay-tutorials":
-            check_target(local_repo(name) / "README.md", parts.fragment, where, errors)
+            check_main(name, local_repo(name), "README.md", parts.fragment, md, where, errors)
         return True
     if len(segments) < 4 or segments[2] not in ("blob", "tree"):
         return True
@@ -197,10 +227,7 @@ def check_github(url: str, where: str, errors: list[str], skipped: set[str]) -> 
         # Pinned links point at history that a shallow checkout may not hold.
         return True
     rel = "/".join(unquote(s) for s in segments[4:])
-    if name == "contextplay-tutorials" and TUTORIALS_REF:
-        check_at_ref(TUTORIALS_REF, rel, parts.fragment or None, where, errors)
-        return True
-    check_target(repo / rel if rel else repo, parts.fragment or None, where, errors)
+    check_main(name, repo, rel, parts.fragment or None, md, where, errors)
     return True
 
 
@@ -212,7 +239,7 @@ def check_file(md: Path, errors: list[str], external: dict[str, list[str]], skip
             count += 1
             where = f"{md.relative_to(ROOT) if md.is_relative_to(ROOT) else md}:{number}"
             if url.startswith(("http://", "https://")):
-                if not check_github(url, where, errors, skipped):
+                if not check_github(url, md, where, errors, skipped):
                     external.setdefault(url, []).append(where)
                 continue
             if url.startswith(("mailto:", "tel:")):

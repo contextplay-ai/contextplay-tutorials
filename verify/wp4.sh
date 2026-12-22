@@ -159,7 +159,8 @@ fi
 java_major() {
   java -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -n 1
 }
-if ! command -v java >/dev/null || ! command -v javac >/dev/null; then
+# macOS ships java and javac stubs that exit non-zero without a JDK.
+if ! command -v java >/dev/null || ! command -v javac >/dev/null || ! java -version >/dev/null 2>&1; then
   skip "java (needs JDK 25)"
 else
   major="$(java_major)"

@@ -219,22 +219,22 @@ expect "gallery Run one now: python3 -I python/standalone/team.py" "P-104 | DISP
 
 # 5. Helpers for framework environments, the planner, Go and Node.
 # framework_python TRACK: set py to an interpreter with the SDK and the track's pinned packages.
-declare -A track_env=()
+# One cached interpreter per track in track_env_TRACK; macOS bash 3.2 has no associative arrays.
 framework_python() {
-  local track=$1
+  local track=$1 cache="track_env_$1"
   if [ "$track" = python ]; then
     py=$sdk
     return 0
   fi
-  if [ -z "${track_env[$track]:-}" ]; then
+  if [ -z "${!cache:-}" ]; then
     if sdk_env "$work/env-$track" -r "$examples/$track/standalone/requirements.txt" contextplay==0.1.0 \
       >"$work/env-$track.log" 2>&1; then
-      track_env[$track]=$work/env-$track/bin/python
+      printf -v "$cache" '%s' "$work/env-$track/bin/python"
     else
-      track_env[$track]=failed
+      printf -v "$cache" '%s' failed
     fi
   fi
-  py=${track_env[$track]}
+  py=${!cache}
 }
 
 planner=${CONTEXTPLAY_PLANNER_EXECUTABLE:-}
@@ -262,7 +262,8 @@ if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 && [ -f "$c
 fi
 
 java_major=0
-if command -v java >/dev/null 2>&1; then
+# The macOS java stub exits non-zero without a JDK.
+if command -v java >/dev/null 2>&1 && java -version >/dev/null 2>&1; then
   java_major=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)
   java_major=${java_major:-0}
 fi

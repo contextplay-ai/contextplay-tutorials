@@ -186,7 +186,7 @@ else
   fi
 
   cp examples/python/config.yaml "$WORK/lab-config.yaml"
-  sed -i 's/^opening: "10:30"/opening: 10:30/' examples/python/config.yaml
+  sed 's/^opening: "10:30"/opening: 10:30/' "$WORK/lab-config.yaml" > examples/python/config.yaml
   run .venv/bin/python -m examples.runner python prompt
   expect "yaml-validation-error: lab symptom" "validation error for Exhibit"
   expect "yaml-validation-error: lab value" "Input should be a valid string [type=string_type, input_value=630, input_type=int]"
@@ -221,7 +221,8 @@ else
   expect "runtime-mismatch: fix, staged message" '"messages_staged": 1'
 
   # 6. Java client build.
-  if have java && have javac; then
+  # The macOS java stub exits non-zero without a JDK.
+  if have java && have javac && java -version >/dev/null 2>&1; then
     jv=$(java -version 2>&1 | grep -oE 'version "[0-9]+' | grep -oE '[0-9]+$' || echo 0)
     if [ "$jv" -ge 25 ]; then
       run .venv/bin/python scripts/package-clients.py --output tmp/client-demo
@@ -255,7 +256,12 @@ else
   holder=$!
   sleep 1
   run timeout 20 "$CLI" serve
-  expect "port-8417-in-use: symptom" '{"code":"CLI_ERROR","message":"Address already in use (os error 98)"}'
+  # Linux reports 98 and macOS 48. The page must give the reader of either system their code.
+  errno=98
+  if [ "$(uname -s)" = Darwin ]; then errno=48; fi
+  expect "port-8417-in-use: symptom" "{\"code\":\"CLI_ERROR\",\"message\":\"Address already in use (os error $errno)\"}"
+  OUT=$(cat "$TUT/reference/troubleshooting.md")
+  expect "port-8417-in-use: page gives code $errno" "(os error $errno)"
   kill "$holder" 2>/dev/null || true
   "$CLI" serve --listen 127.0.0.1:8418 > "$WORK/serve.log" 2>&1 &
   server=$!

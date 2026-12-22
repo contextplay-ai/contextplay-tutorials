@@ -18,13 +18,13 @@ scripts/check-beginner.sh --fast
 
 | Mode | What runs | Network |
 | --- | --- | --- |
-| `--static` | `check_style.py`, `check_links.py`, `bash -n` on every verify script, compile checks for the starters | None |
+| `--static` | `check_style.py`, `check_links.py` and its test, `bash -n` on every verify script, compile checks for the starters | None |
 | `--fast` (default) | Static checks, then every `verify/wpN.sh` with a local examples copy instead of a clone, only the LangChain track for `wp3`, no framework entries for `wp5`, and one shared planner | Installs only, unless `--offline` |
 | `--full` | Static checks, then every verify script with its own defaults: real clones, all four `wp3` tracks, framework entries in `wp5` | Installs and clones |
 
 Add `--offline` to use only warm uv, Cargo and npm caches. Name scripts to run a subset: `scripts/check-beginner.sh wp1 wp5`. CI runs `--static` and `verify/wp1.sh`.
 
-`check_links.py` resolves every relative link, image and `#anchor`. It also checks absolute `github.com/contextplay-ai/<repo>/blob/main/...` links and handbook links against local checkouts next to this one, or the folders in `CONTEXTPLAY_CORE_DIR`, `CONTEXTPLAY_EXAMPLES_DIR` and `CONTEXTPLAY_DOCS_DIR`. It never fetches a URL.
+`check_links.py` resolves every relative link, image and `#anchor`. It also checks absolute `github.com/contextplay-ai/<repo>/blob/main/...` links and handbook links against the `origin/main` ref of local checkouts next to this one, or the folders in `CONTEXTPLAY_CORE_DIR`, `CONTEXTPLAY_EXAMPLES_DIR` and `CONTEXTPLAY_DOCS_DIR`. A link into the page's own repository is checked in the working tree. A checkout without `origin/main` is checked in its working tree with a `WARN` line. It never fetches a URL, so run `git fetch` in those checkouts first.
 
 `check_style.py` skips fenced code blocks and inline code. It enforces the voice rules, the marker spelling, fences, headings, whitespace, the word limits and the SVG rules below.
 
@@ -157,12 +157,12 @@ Absolute links say `blob/main`, so the target must be on `main` before the page 
 
    ```sh
    git fetch origin
-   python3 scripts/check_links.py --tutorials-ref origin/main ../contextplay-docs/start-here.md
+   python3 scripts/check_links.py ../contextplay-docs/start-here.md
    ```
 
 3. Merge the other repository's branch only when that check passes. Say so in both pull request descriptions.
 
-The plain `check_links.py` run checks `contextplay-tutorials` links against the working tree, so it cannot catch this.
+A run on this repository's own pages checks `contextplay-tutorials` links in the working tree, because those pages reach `main` together. Add `--tutorials-ref origin/main` to check them against `main` too.
 
 ## Data and safety
 
