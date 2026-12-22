@@ -60,6 +60,8 @@ step() {
   shift
   if "$@" >"$scratch/$name.log" 2>&1; then
     row "$name" PASS "$(tail -n 1 "$scratch/$name.log")"
+    # A passing check can still say what it could not check.
+    grep '^WARN' "$scratch/$name.log" | sed 's/^/  /' || true
   else
     row "$name" FAIL "see $scratch/$name.log"
     if grep -q '^FAIL' "$scratch/$name.log"; then
