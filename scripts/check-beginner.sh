@@ -75,7 +75,7 @@ step check_style python3 "$root/scripts/check_style.py"
 step check_links python3 "$root/scripts/check_links.py"
 step verify-syntax bash -c 'for f in "$1"/verify/wp*.sh; do bash -n "$f" || exit 1; done; echo "bash -n ok"' _ "$root"
 step py-compile python3 -c 'import sys; [compile(open(f, encoding="utf-8").read(), f, "exec") for f in sys.argv[1:]]; print("compiled", len(sys.argv) - 1, "files")' \
-  "$root/start/first_replay.py" "$root/scripts/check_links.py" "$root/scripts/check_style.py" "$root/tutorial.py"
+  "$root/start/first_replay.py" "$root/start/first_report.py" "$root/scripts/check_links.py" "$root/scripts/check_style.py" "$root/tutorial.py"
 if command -v node >/dev/null 2>&1; then
   step node-check bash -c 'node --check "$1" && echo "node --check ok"' _ "$root/quickstarts/starters/experiment.mjs"
 else

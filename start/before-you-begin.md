@@ -8,13 +8,27 @@ For the first replay you need Git and Python 3.11 or newer. Git clones this tuto
 
 Path A is all the first replay needs. The other paths and tools can wait until a page asks for them.
 
+## What you install, and when
+
+Each piece is a separate install. The page that needs a piece gives its install command.
+
+| Piece | What it is for | Where it comes from | Install path |
+| --- | --- | --- | --- |
+| Python SDK | The `Experiment` class that compares an edit, and the hooks that observe an app | `contextplay==0.1.0` on PyPI | A |
+| Examples | Small apps to practise on, one set per framework | `contextplay-examples` on GitHub | B |
+| Planner | A small program that checks each replay before any model call runs | `contextplay-plan` 0.1.0 on crates.io | B+ |
+| CLI and Studio | Keep edits, test them and release one | `contextplay` 0.1.0 on crates.io | D |
+| Node.js SDK | The same comparison in Node.js | `contextplay@0.1.0` on npm | E |
+
+Each framework gets its own Python environment, named `.venv-<framework>`, so their packages never conflict. Keep the pinned versions. The examples check them before they run.
+
 ## Choose an install path
 
 Each later page names the path it uses. Start with A. Add the others when a page asks for them.
 
 | Path | What it gives you | Needs | Used by |
 | --- | --- | --- | --- |
-| A. SDK and this repository | The first replay and the report | Git, Python 3.11+ | [First replay](first-replay.md), [Read the report](read-the-report.md) |
+| A. SDK and this repository | The first replay and the report | Git, Python 3.11+ | [First replay](first-replay.md), [Read the report](read-the-report.md), [Make your own edit](make-your-own-edit.md), [Every field of the report](full-report.md) |
 | B. Examples checkout | Run and observe the framework examples | Git, uv, CPython 3.13 (3.12 is the minimum for the scripts) | [Quickstarts](../quickstarts/README.md) |
 | B+. Replay on a standalone chain | Edit one call in a framework example | Path B plus Rust 1.89+ to build the [planner](../reference/glossary.md#planner) once | Quickstarts, [Playbook](../playbook/README.md) |
 | C. Museum lab | The framework labs at the pinned core | Git, uv, CPython 3.13, a core checkout at [core.ref](../core.ref) | [Framework labs](../README.md#2-follow-a-framework-lab) |
@@ -73,6 +87,32 @@ java -version
 Path A needs only the first line to pass, plus `git --version`.
 
 **If it does not match.** For a missing tool, see [Command not found](../reference/troubleshooting.md#command-not-found). For Python older than 3.11, see [Python too old for the SDK](../reference/troubleshooting.md#python-too-old-for-the-sdk). For the examples scripts, see [Wrong Python](../reference/troubleshooting.md#wrong-python). For Java, see [Java version](../reference/troubleshooting.md#java-version).
+
+## Check an install later
+
+Come back to these two checks after the page that does the install. The first proves the SDK is in the environment from [First replay](first-replay.md). Run it from the root of the tutorials checkout.
+
+```sh
+.venv-start/bin/python -c 'from importlib.metadata import version; print("sdk", version("contextplay"))'
+```
+
+```text
+sdk 0.1.0
+```
+
+The second proves the planner file exists and can run. Run it in the terminal where a quickstart or the playbook had you install the planner and export `CONTEXTPLAY_PLANNER_EXECUTABLE`.
+
+```sh
+test -x "$CONTEXTPLAY_PLANNER_EXECUTABLE" && echo "planner ready"
+```
+
+```text
+planner ready
+```
+
+**Limit.** The `export` line lasts only for the current terminal. Run it again whenever you open a new one. Forgetting it is the most common cause of `Experiment refused.` later.
+
+**If it does not match.** A `PackageNotFoundError` means you used `python3` or another environment: use the `.venv-start/bin/python` path as written. No `planner ready` line means the variable is not set in this terminal, or it names a missing file. See [Experiment refused](../reference/troubleshooting.md#experiment-refused) and [Planner not found](../reference/troubleshooting.md#planner-not-found).
 
 ## Next
 

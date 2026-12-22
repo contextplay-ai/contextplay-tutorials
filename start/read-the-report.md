@@ -78,6 +78,6 @@ Each tool adds a few fields of its own. The lab adds `catalog_reads`, `messages_
 
 ## Next
 
+- [Make your own edit](make-your-own-edit.md)
 - [Pick your framework](../quickstarts/README.md)
-- [Glossary](../reference/glossary.md)
 - [Start here](README.md)
