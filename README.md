@@ -15,7 +15,7 @@ The first lesson uses a synthetic museum catalog and an offline provider. Run it
 
 ## New to ContextPlay?
 
-Start with the beginner program. The first replay needs Git to clone this repository, Python 3.11 or newer and one package from PyPI. No Rust, uv, core clone, server or model key. In about 10 minutes you see the baseline and candidate answers for one edit, in prompt scope and in workflow scope.
+Start with [lesson 1 in your browser](https://contextplay-ai.github.io/contextplay/docs/). You change one instruction and read both answers, with nothing to install. Then follow the beginner program in order. The first replay needs Git to clone this repository, Python 3.11 or newer and one package from PyPI. No Rust, uv, core clone, server or model key. In about 10 minutes you see the baseline and candidate answers for one edit, in prompt scope and in workflow scope.
 
 | Section | What you will do |
 | --- | --- |

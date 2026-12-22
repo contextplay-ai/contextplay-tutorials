@@ -10,6 +10,13 @@ TUTORIALS=${CONTEXTPLAY_TUTORIALS_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 EXAMPLES=${CONTEXTPLAY_EXAMPLES_DIR:-$(dirname "$TUTORIALS")/contextplay-examples}
 WORK=${CONTEXTPLAY_VERIFY_DIR:-$(mktemp -d)}
 TRACKS=${WP3_TRACKS:-langchain deepagents adk crewai}
+# An unknown track has no expected strings, and empty strings would match any log.
+for t in $TRACKS; do
+  case "$t" in
+    langchain | deepagents | adk | crewai) ;;
+    *) echo "wp3: unknown track in WP3_TRACKS: $t" >&2; exit 2 ;;
+  esac
+done
 mkdir -p "$WORK"
 LOG="$WORK/wp3-logs"
 mkdir -p "$LOG"
@@ -92,38 +99,39 @@ export CREWAI_TRACING_ENABLED=false
 export OTEL_SDK_DISABLED=true
 unset CONTEXTPLAY_PLANNER_EXECUTABLE
 
-declare -A SUMMARY HOOK BASE CAND PKG
-SUMMARY[langchain]='ContextPlay langchain · complete · model=2 · dropped=0 · run '
-SUMMARY[deepagents]='ContextPlay deepagents · complete · graph=2, model=2 · dropped=0 · run '
-SUMMARY[adk]='ContextPlay google-adk · complete · agent=3, model=2 · dropped=0 · run '
-SUMMARY[crewai]='ContextPlay crewai · complete · agent=2, graph=1, model=2, task=2 · dropped=0 · run '
-HOOK[langchain]='ContextPlay events: model'
-HOOK[deepagents]='ContextPlay events: model'
-HOOK[adk]='ContextPlay events: model, model, agent'
-HOOK[crewai]='ContextPlay events: graph, task, agent, model, model, agent, task, graph'
+# Per-track strings as NAME_track variables; macOS ships bash 3.2 without associative arrays.
+at() { local name="$1_$2"; printf '%s' "${!name}"; }
+SUMMARY_langchain='ContextPlay langchain · complete · model=2 · dropped=0 · run '
+SUMMARY_deepagents='ContextPlay deepagents · complete · graph=2, model=2 · dropped=0 · run '
+SUMMARY_adk='ContextPlay google-adk · complete · agent=3, model=2 · dropped=0 · run '
+SUMMARY_crewai='ContextPlay crewai · complete · agent=2, graph=1, model=2, task=2 · dropped=0 · run '
+HOOK_langchain='ContextPlay events: model'
+HOOK_deepagents='ContextPlay events: model'
+HOOK_adk='ContextPlay events: model, model, agent'
+HOOK_crewai='ContextPlay events: graph, task, agent, model, model, agent, task, graph'
 VISITOR='Visitor information: Orbit opens at 10:30 in Hall B.'
-BASE[langchain]='Open the survey gate at 06:40.'
-BASE[deepagents]='Open the survey gate at 06:40.'
-BASE[adk]='Dispatch note: Reserve two Gasket kit GX-42 units.'
-BASE[crewai]='Dispatch note: Reserve two Gasket kit GX-42 units.'
-CAND[langchain]='Close the survey gate at 06:40.'
-CAND[deepagents]='Close the survey gate at 06:40.'
-CAND[adk]='Priority dispatch: Reserve two Gasket kit GX-42 units.'
-CAND[crewai]='Priority dispatch: Reserve two Gasket kit GX-42 units.'
-PKG[langchain]=langchain
-PKG[deepagents]=deepagents
-PKG[adk]=google-adk
-PKG[crewai]=crewai
+BASE_langchain='Open the survey gate at 06:40.'
+BASE_deepagents='Open the survey gate at 06:40.'
+BASE_adk='Dispatch note: Reserve two Gasket kit GX-42 units.'
+BASE_crewai='Dispatch note: Reserve two Gasket kit GX-42 units.'
+CAND_langchain='Close the survey gate at 06:40.'
+CAND_deepagents='Close the survey gate at 06:40.'
+CAND_adk='Priority dispatch: Reserve two Gasket kit GX-42 units.'
+CAND_crewai='Priority dispatch: Reserve two Gasket kit GX-42 units.'
+PKG_langchain=langchain
+PKG_deepagents=deepagents
+PKG_adk=google-adk
+PKG_crewai=crewai
 # The environment used to trigger the "No package metadata" message for each track
-declare -A OTHER=([langchain]=adk [deepagents]=adk [adk]=langchain [crewai]=langchain)
+OTHER_langchain=adk OTHER_deepagents=adk OTHER_adk=langchain OTHER_crewai=langchain
 
 # The pages must quote the strings this script checks
 for t in $TRACKS; do
   page="$TUTORIALS/quickstarts/$t.md"
-  expect "$t.md quotes the checked strings" "$page" "${SUMMARY[$t]}" "${HOOK[$t]}" "$VISITOR" \
-    "\"result\": \"${BASE[$t]}\"," "\"result\": \"${CAND[$t]}\"," \
+  expect "$t.md quotes the checked strings" "$page" "$(at SUMMARY "$t")" "$(at HOOK "$t")" "$VISITOR" \
+    "\"result\": \"$(at BASE "$t")\"," "\"result\": \"$(at CAND "$t")\"," \
     '"scope": "prompt",' '"scope": "workflow",' '"inferences": 1,' '"inferences": 2,' \
-    "No package metadata was found for ${PKG[$t]}" "No module named 'yaml'" "Experiment refused." \
+    "No package metadata was found for $(at PKG "$t")" "No module named 'yaml'" "Experiment refused." \
     'git clone https://github.com/contextplay-ai/contextplay-examples.git' '--root "$HOME/.contextplay-plan"' \
     "$t/standalone/chain.py" "$t/prompt.py"
 done
@@ -143,11 +151,11 @@ for t in $TRACKS; do
 
   # 1. Run it unchanged
   f=$(run "$t-chain" "$py" "$t/standalone/chain.py") || true
-  expect "$t: chain.py unchanged" "$f" "${BASE[$t]}"
+  expect "$t: chain.py unchanged" "$f" "$(at BASE "$t")"
 
   # 2. Observe the same file
   f=$(run "$t-observe" "$py" scripts/observe.py "$t" "$t/standalone/chain.py") || true
-  expect "$t: observe chain.py" "$f" "${BASE[$t]}" "${SUMMARY[$t]}"
+  expect "$t: observe chain.py" "$f" "$(at BASE "$t")" "$(at SUMMARY "$t")"
 
   # 3. Change the context for one call (planner installed once per clone)
   if [ "$planner_ready" = 0 ]; then
@@ -161,11 +169,11 @@ for t in $TRACKS; do
   fi
   export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-plan"
   "$py" scripts/replay.py "$t" prompt --compare >"$LOG/$t-prompt.json" 2>"$LOG/$t-prompt.err" || true
-  expect "$t: replay prompt --compare" "$LOG/$t-prompt.json" '"scope": "prompt",' "\"result\": \"${BASE[$t]}\"," "\"result\": \"${CAND[$t]}\"," '"inferences": 1,'
+  expect "$t: replay prompt --compare" "$LOG/$t-prompt.json" '"scope": "prompt",' "\"result\": \"$(at BASE "$t")\"," "\"result\": \"$(at CAND "$t")\"," '"inferences": 1,'
 
   # 4. Run the full workflow
   "$py" scripts/replay.py "$t" workflow --compare >"$LOG/$t-workflow.json" 2>"$LOG/$t-workflow.err" || true
-  expect "$t: replay workflow --compare" "$LOG/$t-workflow.json" '"scope": "workflow",' "\"result\": \"${BASE[$t]}\"," "\"result\": \"${CAND[$t]}\"," '"inferences": 2,'
+  expect "$t: replay workflow --compare" "$LOG/$t-workflow.json" '"scope": "workflow",' "\"result\": \"$(at BASE "$t")\"," "\"result\": \"$(at CAND "$t")\"," '"inferences": 2,'
 
   # What you just saw: traces, inferences and matching candidate digests
   if python3 - "$LOG/$t-prompt.json" "$LOG/$t-workflow.json" <<'EOF'
@@ -181,7 +189,7 @@ EOF
 
   # Add this to your own app: the hook example
   f=$(run "$t-hook" "$py" "$t/prompt.py") || true
-  expect "$t: hook in $t/prompt.py" "$f" "$VISITOR" "${HOOK[$t]}"
+  expect "$t: hook in $t/prompt.py" "$f" "$VISITOR" "$(at HOOK "$t")"
 
   # If something went wrong: the three quoted symptoms
   f="$LOG/$t-refused.log"
@@ -199,13 +207,13 @@ done
 
 # If something went wrong: observing with another track's environment
 for t in $TRACKS; do
-  other=".venv-${OTHER[$t]}/bin/python"
+  other=".venv-$(at OTHER "$t")/bin/python"
   f="$LOG/$t-missing.log"
   if [ -x "$other" ]; then
     "$other" scripts/observe.py "$t" "$t/standalone/chain.py" >"$f" 2>&1 || true
-    expect "$t: observe in another environment" "$f" "Observation setup failed before execution: No package metadata was found for ${PKG[$t]}"
+    expect "$t: observe in another environment" "$f" "Observation setup failed before execution: No package metadata was found for $(at PKG "$t")"
   else
-    skp "$t: observe in another environment (needs .venv-${OTHER[$t]})"
+    skp "$t: observe in another environment (needs .venv-$(at OTHER "$t"))"
   fi
 done
 

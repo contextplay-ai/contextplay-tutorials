@@ -14,7 +14,7 @@ Find the message you see in the table, then follow its entry. Each entry gives t
 | `No module named examples.python.api` | Labs on core main | [No module named examples](#no-module-named-examples) |
 | `No module named pip` after `uv venv` | A uv environment | [No module named pip](#no-module-named-pip) |
 | `Run contextplay init in an empty directory` | `contextplay init` | [Init needs an empty directory](#init-needs-an-empty-directory) |
-| `Address already in use (os error 98)` | `contextplay serve` | [Port 8417 in use](#port-8417-in-use) |
+| `Address already in use (os error 98)`, or `(os error 48)` on macOS | `contextplay serve` | [Port 8417 in use](#port-8417-in-use) |
 | `differs from the profile pin`, `package_version_mismatch` | Observation, labs | [Package version mismatch](#package-version-mismatch) |
 | `runtime_mismatch` | Labs on Python 3.14 | [Runtime mismatch](#runtime-mismatch) |
 | `No package metadata was found`, `package_missing` | Observation, labs | [Package missing](#package-missing) |
@@ -229,13 +229,15 @@ contextplay init
 {"code":"CLI_ERROR","message":"Address already in use (os error 98)"}
 ```
 
+On macOS the same message ends with `(os error 48)`. The number is the operating system's own code for a port in use.
+
 Another program already listens on `127.0.0.1:8417`, usually an earlier `contextplay serve` in another terminal. Stop that one with Ctrl+C. To keep both, start the new one on another loopback port from the workspace directory.
 
 ```sh
 contextplay serve --listen 127.0.0.1:8418
 ```
 
-**Check.** The server prints `ContextPlay at http://127.0.0.1:8418` and the page loads at that address. The number `98` is the Linux error code.
+**Check.** The server prints `ContextPlay at http://127.0.0.1:8418` and the page loads at that address.
 
 ## Package version mismatch
 

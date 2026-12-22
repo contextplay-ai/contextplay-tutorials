@@ -60,6 +60,8 @@ step() {
   shift
   if "$@" >"$scratch/$name.log" 2>&1; then
     row "$name" PASS "$(tail -n 1 "$scratch/$name.log")"
+    # A passing check can still say what it could not check.
+    grep '^WARN' "$scratch/$name.log" | sed 's/^/  /' || true
   else
     row "$name" FAIL "see $scratch/$name.log"
     if grep -q '^FAIL' "$scratch/$name.log"; then
@@ -73,9 +75,10 @@ step() {
 echo "== static checks"
 step check_style python3 "$root/scripts/check_style.py"
 step check_links python3 "$root/scripts/check_links.py"
+step links-test python3 -B "$root/scripts/test_check_links.py"
 step verify-syntax bash -c 'for f in "$1"/verify/wp*.sh; do bash -n "$f" || exit 1; done; echo "bash -n ok"' _ "$root"
 step py-compile python3 -c 'import sys; [compile(open(f, encoding="utf-8").read(), f, "exec") for f in sys.argv[1:]]; print("compiled", len(sys.argv) - 1, "files")' \
-  "$root/start/first_replay.py" "$root/scripts/check_links.py" "$root/scripts/check_style.py" "$root/tutorial.py"
+  "$root/start/first_replay.py" "$root/start/first_report.py" "$root/scripts/check_links.py" "$root/scripts/check_style.py" "$root/tutorial.py"
 if command -v node >/dev/null 2>&1; then
   step node-check bash -c 'node --check "$1" && echo "node --check ok"' _ "$root/quickstarts/starters/experiment.mjs"
 else
