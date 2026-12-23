@@ -32,9 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAM_DIRS = ("start", "quickstarts", "gallery", "playbook", "reference")
 PROGRAM_SVGS = (
-    "brand/learning-path.svg",
     "brand/observe-vs-replay.svg",
-    "brand/quickstart-steps.svg",
     "brand/playbook-loop.svg",
     "brand/scope-ladder.svg",
 )

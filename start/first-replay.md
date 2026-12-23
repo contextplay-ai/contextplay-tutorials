@@ -6,24 +6,7 @@ A visitor asks when Orbit opens. The research step finds the time. The answer st
 
 Everything on this page runs on your machine with synthetic data. No server, account or model key. Only the clone and the install use the network.
 
-## What you will see
-
-| Check | Expected result |
-| --- | --- |
-| Baseline answer | Visitor information: Orbit opens at 10:30 in Hall B. |
-| Candidate answer | Today: Orbit opens at 10:30 in Hall B. |
-| Prompt scope steps | `answer` |
-| Workflow scope steps | `research, answer` |
-| Answer request across scopes | Matches |
-
-## Before you begin
-
-You need two tools. Check them in [Before you begin](before-you-begin.md#install-check).
-
-- Git, to clone this tutorials repository.
-- Python 3.11 or newer. The SDK comes from PyPI in step 1.
-
-This page needs no Rust, uv, Node.js or core checkout. Rust comes in at the quickstarts, where replaying a framework example needs the [planner](../reference/glossary.md#planner). The [version table](before-you-begin.md#versions) links every installer.
+You need Git and Python 3.11 or later. [Before you begin](before-you-begin.md) checks both.
 
 ## 1. Install and run
 
@@ -71,34 +54,7 @@ full = experiment.run("workflow", edit, entry="Orbit", compare=True)
 
 The last two lines are checks. The request is everything the answer step received: its prefix and its text. It was the same in both scopes, and the release did not change.
 
-**Limit.** A matching [digest](../reference/glossary.md#digest) shows the answer step received the same request in both scopes. It says nothing about model quality.
-
-## 3. Run the tutorial unchanged
-
-The tutorial uses the same story and adds a saved input. Run both orders from the same directory.
-
-```sh
-.venv-start/bin/python tutorial.py
-.venv-start/bin/python tutorial.py --workflow-first
-```
-
-| Check | Expected result |
-| --- | --- |
-| Baseline answer | Visitor information: Orbit opens at 10:30 in Hall B. |
-| Candidate answer | Today: Orbit opens at 10:30 in Hall B. |
-| Prompt steps | `answer` |
-| Workflow steps | `research`, then `answer` |
-| Baseline request | Matches between prompt and workflow scopes |
-| Edited request | Matches between explicit input, workflow handoff, and saved input replay |
-| Changed saved input | Rejected before inference |
-
-Both orders print the same report. The last line, **rejected before inference**, means a [saved input](../reference/glossary.md#saved-input) changed after capture is refused before any model call, or [inference](../reference/glossary.md#inference), runs.
-
-## What did this not need?
-
-Nothing was observed. The script supplied its own inputs and the calls could be rebuilt from the release. [Observation](../reference/glossary.md#observation) records metadata. [Replay](../reference/glossary.md#replay) needs an approved input and a call it can reconstruct.
-
-![Observation runs the app as it is and records only metadata. Replay needs an approved input and a reconstructable call before it runs the edited call and returns a baseline and a candidate.](../brand/observe-vs-replay.svg)
+**Limit.** This check shows that the answer step received the same request in both scopes. It says nothing about model quality.
 
 ## If something went wrong
 
@@ -109,6 +65,5 @@ Nothing was observed. The script supplied its own inputs and the calls could be 
 
 ## Next
 
-- [Read the report](read-the-report.md)
 - [Make your own edit](make-your-own-edit.md)
 - [Pick your framework](../quickstarts/README.md)

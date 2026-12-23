@@ -1,107 +1,143 @@
 # Go quickstart
 
-**Advanced** · 15 minutes · Go 1.22+ · offline
+**Beginner** · 10 minutes · Go 1.25 or later, Git, an Anthropic key · needs network
 
-A visitor asks when Orbit opens. A researcher reads the catalog and a guide answers **Today: Orbit opens at 10:30 in Hall B.** Which Go callbacks ran, and what did ContextPlay record?
+Your museum's help desk is written in Go and asks Claude a question for every visitor. You want a record of each call: what ran, how long it took and how it ended. Visitors' questions and Claude's answers must stay out of it.
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. No server, account or model key. Only the clone uses the network.
+Recording calls without their text is called [observation](../reference/glossary.md#observation).
 
-Observe: yes. Edit and replay locally: no. The Go module is an observation recorder and a remote client for a ContextPlay service. It cannot run a prompt-scope or workflow-scope edit on your machine. Step 4 says where editing happens.
+**Limit.** The Go client observes. It cannot change an instruction and compare the two answers. The [Plain Python](python.md) and [Node.js](node.md) quickstarts do that.
 
-## What you will see
+## 1. Set up
 
-| Check | Expected result |
-| --- | --- |
-| Answer, every lesson | Today: Orbit opens at 10:30 in Hall B. |
-| `prompt` lesson | `catalog_reads` 0, `messages_staged` 0, 2 events |
-| `team` lesson | `catalog_reads` 1, `messages_staged` 1, 7 events |
-
-## Before you begin
-
-Use Go 1.22 or later and Git, as listed in the [version table](../start/before-you-begin.md#versions). Core mounts the examples repository at `examples/`, so clone it with submodules. Run these from the directory that should hold the clone.
+The Go client is not published as a module, so you clone the ContextPlay repository next to your project. In the directory where you keep your projects, run these lines with your own key in the last one.
 
 ```sh
-git clone --recurse-submodules https://github.com/contextplay-ai/contextplay.git
-cd contextplay/sdk/go-client
+git clone --depth 1 https://github.com/contextplay-ai/contextplay.git
+mkdir museum-go
+cd museum-go
+go mod init museum
+go mod edit -replace contextplay.dev/sdk/go-client=../contextplay/sdk/go-client
+go get contextplay.dev/sdk/go-client github.com/anthropics/anthropic-sdk-go/v2@v2.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-Run every command below from `contextplay/sdk/go-client`. The example imports this local module, which needs only the Go standard library. `GOPROXY=off` stops Go from downloading anything, so the run stays offline. `GOWORK=off` ignores any `go.work` file in a parent directory, so Go uses this module only.
+The `-replace` line tells Go to take the client from your clone. If `go get` prints `requires go >= 1.25`, your Go is older: install a newer one from [go.dev](https://go.dev/dl/). [Choose a model and set up your key](https://contextplay-ai.github.io/contextplay/docs/handbook/example-real-models.html) covers other models, cost and data retention.
 
-## 1. Run it unchanged
+## 2. Save this as `main.go`
 
-The `team` lesson runs a researcher that reads the catalog and a guide that answers. Here **Today:** is part of the guide's normal answer, not an edit.
+```go
+// One Claude call in an observed function. Prints the answer, then what ContextPlay recorded.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"math/rand/v2"
+
+	contextplay "contextplay.dev/sdk/go-client"
+	"github.com/anthropics/anthropic-sdk-go/v2"
+)
+
+const instruction = "You run a museum help desk. " +
+	"Orbit opens at 10:30 in Hall B. Reply in one sentence."
+
+func askClaude(ctx context.Context, question string) (string, error) {
+	client := anthropic.NewClient()
+	reply, err := client.Messages.New(ctx, anthropic.MessageNewParams{
+		Model:     "claude-opus-5-6",
+		MaxTokens: 16000,
+		System:    []anthropic.TextBlockParam{{Text: instruction}},
+		Messages: []anthropic.MessageParam{
+			anthropic.NewUserMessage(anthropic.NewTextBlock(question)),
+		},
+	})
+	if err != nil {
+		return "", err
+	}
+	answer := ""
+	for _, block := range reply.Content {
+		if text, ok := block.AsAny().(anthropic.TextBlock); ok {
+			answer += text.Text
+		}
+	}
+	return answer, nil
+}
+
+func main() {
+	name := fmt.Sprintf("museum-%d", rand.Uint64())
+	run, err := contextplay.NewObservationRun(name, contextplay.ObservationLimits{})
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	ctx := run.Context(context.Background())
+	answer, err := contextplay.Observe(ctx, contextplay.ObservationModel, "answer",
+		func(ctx context.Context) (string, error) {
+			return askClaude(ctx, "When does Orbit open?")
+		})
+	if err != nil {
+		answer = "The call failed: " + err.Error()
+	}
+	fmt.Println(answer)
+
+	events, _ := run.Snapshot()
+	var pretty bytes.Buffer
+	json.Indent(&pretty, events, "", "  ")
+	fmt.Println(&pretty)
+}
+```
+
+`askClaude` is ordinary code with Anthropic's Go SDK. In `main`, `NewObservationRun` starts a recorder for one run, and `run.Context` puts it into a context. `Observe` calls your function once, hands back its answer and records the call under the label `answer`. `Snapshot` returns the record as JSON.
+
+## 3. Run it
+
+Use the same folder and terminal. One run makes one short model call, billed to your key.
 
 ```sh
-GOPROXY=off GOWORK=off go run ../../examples/go/main.go team
+go run .
 ```
 
 ```text
-{"lesson":"team","answer":"Today: Orbit opens at 10:30 in Hall B.","catalog_reads":1,"messages_staged":1,"events":[...]}
+Orbit opens at 10:30 in Hall B.
+{
+  "events": [
+    {
+      "format": 1,
+      "id": "go-78762fd2df6bd0128b41d311ca439ba7-2",
+      "run_id": "museum-8111973953043726754",
+      "invocation_id": "go-78762fd2df6bd0128b41d311ca439ba7-1",
+      "attempt": 0,
+      "framework": "go",
+      "kind": "model",
+      "boundary": "framework_hook",
+      "fidelity": "metadata",
+      "path": [
+        "answer"
+      ],
+      "status": "complete",
+      "duration_ms": 2
+    }
+  ]
+}
 ```
 
-The `events` array is trimmed to `[...]` here. Its IDs change on every run. Replace `team` with `prompt`, `chain` or `tools` to run the other lessons.
+The answer comes from a scripted test model, so your wording, IDs and times will differ. **Check** that `status` is `complete`, and that the event holds neither the question nor the answer.
 
-## 2. Observe the same file
-
-The example records [observation](../reference/glossary.md#observation) on every run, so there is no separate observe command. Read the `events` array from the run in step 1.
-
-The guide [stages](../reference/glossary.md#staged-message) one message in memory and nothing is sent. The seven events arrive in the order each callback finished.
-
-| `kind` | `path` | `boundary` |
-| --- | --- | --- |
-| tool | researcher, catalog | framework_hook |
-| provider | researcher, research | client_request |
-| model | researcher, research | framework_hook |
-| agent | researcher | framework_hook |
-| provider | guide, answer | client_request |
-| model | guide, answer | framework_hook |
-| agent | guide | framework_hook |
-
-## 3. What observation gives you
-
-Each event is metadata: `kind`, `path`, `status`, `attempt`, `duration_ms`, invocation and parent IDs, `framework` `go` and `fidelity` `metadata`. Each model callback has one provider attempt with the same invocation ID.
-
-The events hold no prompt text, tool results, answers or request digests. Replay needs approved inputs and a way to reconstruct the call, and these events carry neither. The snapshot stays in memory. The program sends no HTTP request.
-
-## 4. Where editing happens
-
-To change the context of one call and compare a [baseline](../reference/glossary.md#baseline) with a [candidate](../reference/glossary.md#candidate), use one of these.
-
-| Route | Runs where | Page |
-| --- | --- | --- |
-| Python SDK | Your machine | [Plain Python quickstart](python.md) |
-| Node.js SDK | Your machine | [Node.js quickstart](node.md) |
-| Registered workflow on a ContextPlay service | The service, called from Go with `PlanWorkflow`, then `RunWorkflow` | [Go and JVM project clients](https://contextplay-ai.github.io/contextplay/docs/handbook/remote-clients.html) |
-
-The service route needs a running service, a project and a bearer with the right permissions. This program does not cover it.
+**If it does not match.** `no Anthropic credentials found` means the key is not set in this terminal: run the `export` line again.
 
 ## What you just saw
 
-| Lesson | Application callbacks | Catalog reads | Messages staged | Events |
-| --- | --- | ---: | ---: | ---: |
-| `prompt` | answer | 0 | 0 | 2 |
-| `chain` | research → answer | 0 | 0 | 4 |
-| `tools` | catalog → answer | 1 | 0 | 3 |
-| `team` | researcher (catalog, research) → guide (answer) | 1 | 1 | 7 |
+The program prints Claude's answer, then one event for the call. `kind` and `path` say what ran: a model call with the label `answer`. `status` says how it ended, and `duration_ms` how long it took. When a run makes several calls, their events share one `run_id`.
 
-Every lesson gives the same answer. Only `tools` and `team` read the catalog, and only `team` stages a message. No lesson produces a request digest.
+The event stays in your program: `Snapshot` sends nothing anywhere.
 
-## Add this to your own app
-
-Create one `NewObservationRun` per application run. Wrap callbacks with `Observe` and a kind such as `ObservationAgent`, `ObservationTool` or `ObservationModel`, and each real provider call with `ObserveProvider`. Call `Snapshot` after your goroutines finish. Use static labels, never request text. Copy the pattern from [examples/go/main.go](https://github.com/contextplay-ai/contextplay-examples/blob/main/go/main.go) and read [Capture metadata from application callbacks](https://github.com/contextplay-ai/contextplay/blob/main/sdk/go-client/README.md#capture-metadata-from-application-callbacks).
-
-## If something went wrong
-
-| Symptom | Cause and fix |
-| --- | --- |
-| `stat ../../examples/go/main.go: no such file or directory` | Either you are not in `contextplay/sdk/go-client`, or core was cloned without submodules and `examples/` is empty. Run `cd contextplay/sdk/go-client` from the clone's parent directory. If `ls ../../examples/go` then fails, clone again with `--recurse-submodules`. |
-| `go.mod file not found in current directory or any parent directory` | You ran `go run examples/go/main.go` from the repository root, outside the Go module. Run `cd sdk/go-client` first and use the command as shown. |
-| `choose prompt, chain, tools, or team` | The lesson name is misspelled. Use one of the four names, or omit it to run `team`. |
-
-On Windows, see [Windows](../reference/troubleshooting.md#windows).
+**Limit.** An event holds no text, so nobody can replay the call from it.
 
 ## Next
 
-- [Java quickstart](java.md) for the same lessons in Java.
-- [Plain Python quickstart](python.md) to edit and replay a call.
-- [Example gallery](../gallery/README.md) for the Go stream lesson.
+- [Watch a call fail](https://contextplay-ai.github.io/contextplay/docs/handbook/example-go.html#5-watch-a-call-fail) goes on in the same folder. The page then covers tools, agents and retries.
+- [Go and JVM project clients](https://contextplay-ai.github.io/contextplay/docs/handbook/remote-clients.html) runs a workflow on a ContextPlay service from Go.

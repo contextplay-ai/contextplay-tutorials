@@ -1,192 +1,150 @@
 #!/usr/bin/env bash
-# Reproduce every command in quickstarts/python.md and quickstarts/langgraph.md.
-# Installs use the network. Example runs are offline.
-# The page's `git clone` runs for real (it needs the network, like the installs).
-# Set CONTEXTPLAY_VERIFY_CLONE=0 to copy CONTEXTPLAY_EXAMPLES_DIR instead.
-# The pages install the planner under $HOME/.contextplay-plan. This script points
-# HOME at the scratch directory and installs it there, or reuses
-# CONTEXTPLAY_PLANNER_EXECUTABLE when it already points at an executable.
-# Nothing is written inside a repository checkout.
+# Check the quickstarts and plays 1 to 5 against the tested files in the examples repository.
+#
+# Usage: verify/wp2.sh [FRAMEWORK ...]
+# Without names it checks python.md, langgraph.md and node.md. wp3.sh checks the other frameworks.
+# The name playbook checks playbook/, for wp6.sh.
+#
+# Each page installs the pins of step-by-step/<framework>/requirements.txt and shows the file
+# simple_prompt.py from that folder. This script installs those pins in a new environment, then
+# runs the repository's check.py: it runs the file on Claude and OpenAI model names against a
+# scripted stand-in on this machine, and compares the page's code and output with the result.
+# For Node.js, check_node.mjs does the same with the packages of step-by-step/node/package.json.
+# Installs use the network. No model provider is called, and your own keys are not passed on.
+#
+# The examples repository is cloned. Set CONTEXTPLAY_VERIFY_CLONE=0 to use the checkout in
+# CONTEXTPLAY_EXAMPLES_DIR instead. Nothing is written inside a repository checkout.
 set -euo pipefail
 
 TUTORIALS="${CONTEXTPLAY_TUTORIALS_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-EXAMPLES_DIR="${CONTEXTPLAY_EXAMPLES_DIR:-$(dirname "$TUTORIALS")/contextplay-examples}"
-WORK="${CONTEXTPLAY_VERIFY_DIR:-$(mktemp -d)}/wp2"
+EXAMPLES="${CONTEXTPLAY_EXAMPLES_DIR:-$(dirname "$TUTORIALS")/contextplay-examples}"
+WORK="${CONTEXTPLAY_VERIFY_DIR:-$(mktemp -d)}/quickstarts"
+[ "$#" -gt 0 ] || set -- python langgraph node
 failures=0
 
 pass() { printf 'PASS %s\n' "$1"; }
 fail() { printf 'FAIL %s\n' "$1"; failures=$((failures + 1)); }
-skip() { printf 'SKIP %s\n' "$1"; }
 
-# check NAME EXPECTED... -- COMMAND...
-# Runs COMMAND, then requires every EXPECTED string with grep -F.
-check() {
-  local name="$1"; shift
-  local expected=()
-  while [ "$1" != "--" ]; do expected+=("$1"); shift; done
-  shift
-  local out
-  if ! out="$("$@" 2>&1)"; then
-    fail "$name (exit status)"
-    printf '%s\n' "$out" | tail -n 5 | sed 's/^/  /'
-    return 0
-  fi
-  local item
-  for item in "${expected[@]}"; do
-    if ! printf '%s\n' "$out" | grep -qF -- "$item"; then
-      fail "$name (missing: $item)"
-      return 0
-    fi
-  done
-  pass "$name"
-}
+if ! command -v uv >/dev/null 2>&1; then
+  printf 'SKIP quickstarts (needs uv)\n'
+  exit 0
+fi
 
-for tool in uv cargo; do
-  if ! command -v "$tool" >/dev/null 2>&1; then
-    skip "wp2 (needs $tool)"
-    exit 0
-  fi
-done
-
-# The pages must quote the strings this script checks.
-for page in python langgraph; do
-  f="$TUTORIALS/quickstarts/$page.md"
-  missing=""
-  for s in 'git clone https://github.com/contextplay-ai/contextplay-examples.git' \
-           '--root "$HOME/.contextplay-plan"' 'Experiment refused.' "No module named 'yaml'" \
-           '"scope": "prompt",' '"scope": "workflow",' '"inferences": 1,' '"inferences": 2,'; do
-    grep -qF -- "$s" "$f" || missing="$s"
-  done
-  if [ -z "$missing" ]; then pass "$page.md quotes the checked strings"; else fail "$page.md quotes the checked strings (missing: $missing)"; fi
-done
-
-mkdir -p "$WORK"
-cd "$WORK"
-rm -rf contextplay-examples
+rm -rf "$WORK"
+mkdir -p "$WORK/home"
 if [ "${CONTEXTPLAY_VERIFY_CLONE:-1}" = 1 ]; then
-  if git clone -q https://github.com/contextplay-ai/contextplay-examples.git; then
-    pass "git clone contextplay-examples"
-  else
+  EXAMPLES="$WORK/contextplay-examples"
+  if ! git clone -q --depth 1 https://github.com/contextplay-ai/contextplay-examples.git "$EXAMPLES"; then
     fail "git clone contextplay-examples"
     exit 1
   fi
-else
-  cp -r "$EXAMPLES_DIR" contextplay-examples
-  rm -rf contextplay-examples/.venv-* contextplay-examples/.contextplay-plan
-  pass "copy of $EXAMPLES_DIR stands in for git clone"
 fi
-cd contextplay-examples
-
-# The pages install the planner under $HOME. Point HOME at the scratch directory,
-# keeping the real toolchain and package caches.
-export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
-export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
-export UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}"
-export UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$HOME/.local/share/uv/python}"
-export HOME="$WORK/home"
-mkdir -p "$HOME"
-
-# Before you begin (both pages)
-uv venv -q --python 3.13 .venv-python
-uv pip install -q --python .venv-python/bin/python -r python/standalone/requirements.txt contextplay==0.1.0
-uv venv -q --python 3.13 .venv-langgraph
-uv pip install -q --python .venv-langgraph/bin/python -r langgraph/standalone/requirements.txt contextplay==0.1.0
-pass "install environments"
-
-# Planner (Before you begin, both pages)
-if [ -x "${CONTEXTPLAY_PLANNER_EXECUTABLE:-}" ]; then
-  pass "planner (reused $CONTEXTPLAY_PLANNER_EXECUTABLE)"
+STEPS="$EXAMPLES/step-by-step"
+if [ -f "$STEPS/check.py" ]; then
+  pass "step-by-step files from $EXAMPLES"
 else
-  cargo install -q --locked contextplay-plan --version 0.1.0 --root "$HOME/.contextplay-plan"
-  export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-plan"
-  pass "planner (cargo install contextplay-plan 0.1.0)"
-fi
-
-# report FILE ARM FIELD prints one field of a replay report.
-report() {
-  .venv-python/bin/python -c 'import json, sys
-d = json.load(open(sys.argv[1]))
-print(d["arms"][sys.argv[2]][sys.argv[3]])' "$@"
-}
-
-# quickstarts/python.md
-check "python 1 run unchanged" "FRAGILE | Glass Laboratory Jars" -- \
-  .venv-python/bin/python python/standalone/chain.py
-check "python 2 observe" "FRAGILE | Glass Laboratory Jars" "ContextPlay python · complete · model=2 · dropped=0 · run " -- \
-  .venv-python/bin/python scripts/observe.py --config python/standalone/observe.yaml python python/standalone/chain.py
-check "python 3 prompt scope" '"scope": "prompt",' '"result": "FRAGILE | Glass Laboratory Jars",' '"result": "HANDLE GENTLY | Glass Laboratory Jars",' '"inferences": 1,' -- \
-  .venv-python/bin/python scripts/replay.py python prompt --compare
-check "python 3 --edit" '"result": "KEEP UPRIGHT | Glass Laboratory Jars",' -- \
-  .venv-python/bin/python scripts/replay.py python prompt --edit 'KEEP UPRIGHT'
-check "python 4 workflow scope" '"scope": "workflow",' '"result": "FRAGILE | Glass Laboratory Jars",' '"result": "HANDLE GENTLY | Glass Laboratory Jars",' '"inferences": 2,' -- \
-  .venv-python/bin/python scripts/replay.py python workflow --compare
-check "python hook observer.observed" "Visitor information: Orbit opens at 10:30 in Hall B." "ContextPlay events: model" -- \
-  .venv-python/bin/python python/prompt.py
-
-# quickstarts/langgraph.md
-check "langgraph 1 run unchanged" "Open the survey gate at 06:40." -- \
-  .venv-langgraph/bin/python langgraph/standalone/chain.py
-check "langgraph 2 observe" "Open the survey gate at 06:40." "ContextPlay langgraph · complete · graph=1, model=2 · dropped=0 · run " -- \
-  .venv-langgraph/bin/python scripts/observe.py langgraph langgraph/standalone/chain.py
-check "langgraph 3 prompt scope" '"scope": "prompt",' '"result": "Open the survey gate at 06:40.",' '"result": "Close the survey gate at 06:40.",' '"inferences": 1,' -- \
-  .venv-langgraph/bin/python scripts/replay.py langgraph prompt --compare
-check "langgraph 4 workflow scope" '"scope": "workflow",' '"result": "Open the survey gate at 06:40.",' '"result": "Close the survey gate at 06:40.",' '"inferences": 2,' -- \
-  .venv-langgraph/bin/python scripts/replay.py langgraph workflow --compare
-check "langgraph hook capture_node" "Visitor information: Orbit opens at 10:30 in Hall B." "ContextPlay events: task" -- \
-  .venv-langgraph/bin/python langgraph/prompt.py
-
-# What you just saw: traces per arm and matching candidate digests across scopes.
-for track in python langgraph; do
-  py=".venv-$track/bin/python"
-  "$py" scripts/replay.py "$track" prompt --compare > "$WORK/$track-prompt.json"
-  "$py" scripts/replay.py "$track" workflow --compare > "$WORK/$track-workflow.json"
-  if [ "$(report "$WORK/$track-prompt.json" baseline trace)" = "['writer']" ] &&
-     [ "$(report "$WORK/$track-workflow.json" candidate trace)" = "['root', 'extract', 'writer']" ]; then
-    pass "$track traces per arm"
-  else
-    fail "$track traces per arm"
-  fi
-  for arm in baseline candidate; do
-    if [ "$(report "$WORK/$track-prompt.json" "$arm" writer_request_sha256)" = \
-         "$(report "$WORK/$track-workflow.json" "$arm" writer_request_sha256)" ]; then
-      pass "$track $arm digest matches across scopes"
-    else
-      fail "$track $arm digest matches across scopes"
-    fi
-  done
-done
-
-# If something went wrong: the symptoms the pages name.
-out="$(env -u CONTEXTPLAY_PLANNER_EXECUTABLE .venv-python/bin/python scripts/replay.py python prompt 2>&1 || true)"
-if printf '%s\n' "$out" | grep -qF "Experiment refused."; then
-  pass "symptom: replay without planner is refused"
-else
-  fail "symptom: replay without planner is refused"
-fi
-.venv-python/bin/python scripts/replay.py python prompt > "$WORK/one-arm.json"
-if .venv-python/bin/python -c 'import json, sys; sys.exit(sorted(json.load(open(sys.argv[1]))["arms"]) != ["candidate"])' "$WORK/one-arm.json"; then
-  pass "symptom: without --compare only the candidate appears"
-else
-  fail "symptom: without --compare only the candidate appears"
-fi
-uv venv -q --python 3.13 "$WORK/bare"
-for track in python langgraph; do
-  out="$("$WORK/bare/bin/python" scripts/replay.py "$track" prompt --compare 2>&1 || true)"
-  if printf '%s\n' "$out" | grep -qF "No module named 'yaml'"; then
-    pass "symptom: $track scripts in an interpreter without the requirements"
-  else
-    fail "symptom: $track scripts in an interpreter without the requirements"
-  fi
-done
-out="$(.venv-python/bin/python scripts/observe.py langgraph langgraph/standalone/chain.py 2>&1 || true)"
-if printf '%s\n' "$out" | grep -qF "No package metadata was found for langgraph"; then
-  pass "symptom: langgraph observe without the track's requirements"
-else
-  fail "symptom: langgraph observe without the track's requirements"
-fi
-
-if [ "$failures" -gt 0 ]; then
-  printf 'wp2: %s failure(s)\n' "$failures"
+  fail "no step-by-step/check.py in $EXAMPLES"
   exit 1
 fi
-printf 'wp2: all checks passed\n'
+
+# "If it does not match" quotes the error of a missing key first.
+check_missing_key() {
+  local quoted
+  quoted="$(sed -n -e 's/^\*\*If it does not match\.\*\* `\([^`]*\)`.*/\1/p' \
+    -e 's/^- \*\*`\([^`]*\)`\*\*: the key is not set.*/\1/p' "$page")"
+  if [ -n "$quoted" ] && grep -qF -- "$quoted" "$WORK/$name-no-key.log"; then
+    pass "$name.md: message of a missing key"
+  else
+    fail "$name.md: message of a missing key (log: $WORK/$name-no-key.log)"
+  fi
+}
+
+check_node_page() {
+  local app="$WORK/node" pins
+  if ! command -v npm >/dev/null 2>&1; then
+    printf 'SKIP node.md (needs Node.js 20.11 or later and npm)\n'
+    return 0
+  fi
+  pins="$(node -p 'Object.entries(require(process.argv[1]).dependencies).map((pin) => pin.join("@")).sort().join("\n")' "$STEPS/node/package.json")"
+  if [ "$(sed -n 's/^npm install //p' "$page" | tr ' ' '\n' | sort)" = "$pins" ]; then
+    pass "node.md installs the pins of step-by-step/node/package.json"
+  else
+    fail "node.md installs the pins of step-by-step/node/package.json"
+  fi
+  mkdir -p "$app"
+  cp "$STEPS"/node/*.mjs "$STEPS/node/package.json" "$app/"
+  if npm install --prefix "$app" --no-audit --no-fund >"$WORK/node-install.log" 2>&1; then
+    pass "node: install"
+  else
+    fail "node: install (log: $WORK/node-install.log)"
+    return 0
+  fi
+  if env -i PATH="$PATH" HOME="$HOME" NODE_PATH="$app/node_modules" node "$STEPS/check_node.mjs" simple-prompt \
+    --quickstarts "$TUTORIALS/quickstarts" >"$WORK/node.log" 2>&1; then
+    pass "node.md: code and output"
+  else
+    fail "node.md: code and output (log: $WORK/node.log)"
+    tail -n 5 "$WORK/node.log" | sed 's/^/    /'
+  fi
+  # Nothing listens on port 9.
+  (cd "$app" && env -i PATH="$PATH" HOME="$WORK/home" ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
+    node simple-prompt.mjs) >"$WORK/node-no-key.log" 2>&1 || true
+  check_missing_key
+}
+
+for name in "$@"; do
+  page="$TUTORIALS/quickstarts/$name.md"
+  if [ "$name" = node ]; then
+    check_node_page
+    continue
+  fi
+  first=simple_prompt
+  pages=(simple_prompt --quickstarts "$TUTORIALS/quickstarts")
+  if [ "$name" = playbook ]; then
+    page="$TUTORIALS/playbook/README.md"
+    first=find_the_call
+    pages=(--playbook "$TUTORIALS/playbook")
+  fi
+  pins="$STEPS/$name/requirements.txt"
+  python="$WORK/.venv-$name/bin/python"
+  if [ ! -f "$page" ] || [ ! -f "$pins" ]; then
+    fail "$name: no page $page, or no $pins"
+    continue
+  fi
+
+  # 1. Set up. The page names exactly the pins that are installed here.
+  if [ "$(sed -n '/pip install/,/^export/p' "$page" | tr -d '"' | tr ' ' '\n' | grep '==' | sort)" = "$(grep '==' "$pins" | sort)" ]; then
+    pass "$name.md installs the pins of step-by-step/$name/requirements.txt"
+  else
+    fail "$name.md installs the pins of step-by-step/$name/requirements.txt"
+  fi
+  if uv venv -q --python 3.13 "$WORK/.venv-$name" >"$WORK/$name-install.log" 2>&1 &&
+    uv pip install -q --python "$python" -r "$pins" >>"$WORK/$name-install.log" 2>&1; then
+    pass "$name: install"
+  else
+    fail "$name: install (log: $WORK/$name-install.log)"
+    continue
+  fi
+
+  # 2 and 3. The page's code is the tested file, and its output is what the file prints.
+  if env -i PATH="$PATH" HOME="$HOME" "$python" "$STEPS/check.py" "$name" "${pages[@]}" >"$WORK/$name.log" 2>&1; then
+    pass "$name.md: code and output"
+  else
+    fail "$name.md: code and output (log: $WORK/$name.log)"
+    tail -n 5 "$WORK/$name.log" | sed 's/^/    /'
+  fi
+
+  # Nothing listens on port 9. The other settings come from check.py: they stop the frameworks
+  # from sending usage data.
+  env -i PATH="$PATH" HOME="$WORK/home" ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
+    CREWAI_DISABLE_TELEMETRY=true CREWAI_TRACING_ENABLED=false OTEL_SDK_DISABLED=true LANGSMITH_TRACING=false \
+    "$python" "$STEPS/$name/$first.py" >"$WORK/$name-no-key.log" 2>&1 || true
+  if [ "$name" = playbook ]; then page="$TUTORIALS/playbook/01-find-the-call.md"; fi
+  check_missing_key
+done
+
+if [ "$failures" -gt 0 ]; then
+  printf 'quickstarts: %s failure(s)\n' "$failures"
+  exit 1
+fi
+printf 'quickstarts: all checks passed\n'

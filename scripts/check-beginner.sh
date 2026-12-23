@@ -7,18 +7,17 @@
 #             for the starter files. No installs, no network. About two seconds.
 #   --fast    Default. --static, then every verify script with the settings below.
 #             Installs use the network unless --offline is given.
-#               CONTEXTPLAY_VERIFY_CLONE=0         wp3 and wp6 copy the local examples
+#               CONTEXTPLAY_VERIFY_CLONE=0         wp2, wp3, wp4 and wp6 use the local examples
 #                                                  checkout instead of cloning it
 #               WP3_TRACKS=langchain               wp3 runs one representative track
 #               CONTEXTPLAY_VERIFY_FRAMEWORKS=0    wp5 runs only entries without a framework
 #               CONTEXTPLAY_CORE_DIR=<scratch>     a core copy with the local examples mounted
 #                                                  at examples/, built once for wp4, wp5, wp7
 #               CONTEXTPLAY_PLANNER_EXECUTABLE     contextplay-plan installed once and reused
-#                                                  by wp1, wp2 and wp6 (wp3 installs its own,
-#                                                  as its pages do)
-#   --full    --static, then every verify script with its own defaults: wp3 and wp6 clone the
-#             examples repository, wp3 runs all four tracks, wp5 runs framework entries, and
-#             wp6 installs the planner unless CONTEXTPLAY_PLANNER_EXECUTABLE is set.
+#                                                  by wp1 and wp5
+#   --full    --static, then every verify script with its own defaults: wp2, wp3, wp4 and wp6 clone
+#             the examples repository, wp3 runs all four tracks, wp5 runs framework entries, and
+#             wp1 and wp5 install the planner unless CONTEXTPLAY_PLANNER_EXECUTABLE is set.
 #   --offline Use only warm package caches (UV_OFFLINE, CARGO_NET_OFFLINE, npm offline).
 #             wp1 installs with pip from PyPI; set PIP_FIND_LINKS to a folder holding the
 #             contextplay 0.1.0 wheel and its dependencies to run it offline too.

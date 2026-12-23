@@ -7,29 +7,40 @@
 
 # ContextPlay tutorials
 
-**Change the context. Keep the code.** Start with one writer, then trace how a tool result reaches it. Compare both answers before deciding which instruction to keep.
+**Change the context. Keep the code.** Change one instruction of an app, run the old and the new version, and read both answers side by side.
 
 [Core](https://github.com/contextplay-ai/contextplay) · [Documentation](https://contextplay-ai.github.io/contextplay/docs/) · [Examples](https://github.com/contextplay-ai/contextplay-examples)
 
-The first lesson uses a synthetic museum catalog and an offline provider. Run it without a server or API key, then trace the same edit through the framework you use.
+## Your first step
 
-## New to ContextPlay?
+Do [your first replay](start/first-replay.md). In 10 minutes you change one instruction of a small museum help desk and compare the two answers on your own machine. You need Git and Python 3.11 or later. No account, server or model key.
 
-Start with [lesson 1 in your browser](https://contextplay-ai.github.io/contextplay/docs/). You change one instruction and read both answers, with nothing to install. Then follow the beginner program in order. The first replay needs Git to clone this repository, Python 3.11 or newer and one package from PyPI. No Rust, uv, core clone, server or model key. In about 10 minutes you see the baseline and candidate answers for one edit, in prompt scope and in workflow scope.
+To look before you install, try the same edit [in your browser](https://contextplay-ai.github.io/contextplay/docs/).
 
-| Section | What you will do |
-| --- | --- |
-| [Start here](start/README.md) | Check your install, run a first replay and read the report |
-| [Quickstarts](quickstarts/README.md) | Run one example in your framework, then edit one call. Plain Python, LangGraph, LangChain, Deep Agents, Google ADK, CrewAI and Node.js replay the edit. Go and Java observe only. Java builds its client from a core checkout and needs JDK 25, uv, Python 3.13 and `gofmt`. |
-| [Gallery](gallery/README.md) | Find every runnable example, rated Beginner, Intermediate or Advanced, with its expected output |
-| [Playbook](playbook/README.md) | Follow six plays from finding the call to a recorded decision |
-| [Reference](reference/README.md) | Look up a term, an error message, a first-day question or a route onward |
+## Then choose one
 
-The labs below go deeper and use the pinned core. Authors adding pages follow [AUTHORING.md](AUTHORING.md).
+| You want to | Open | You need |
+| --- | --- | --- |
+| Try it on a real Claude or OpenAI model | [Pick your framework](quickstarts/README.md) | 5 minutes and your own key |
+| Build an app like yours, step by step | [Example gallery](gallery/README.md) | 10 to 20 minutes for each app and your own key |
+| Take one edit from idea to decision | [Playbook](playbook/README.md) | 45 minutes and your own Anthropic key. The last play also needs Rust |
 
-## Set up the pinned core
+[Start here](start/README.md) explains the idea on one page. [Reference](reference/README.md) has the glossary, the FAQ and help with errors.
 
-Install [uv](https://docs.astral.sh/uv/) and Git. Python 3.13 works across the six lab environments. Installation downloads code and packages. Lesson execution uses local fixtures.
+## Go deeper with the labs
+
+You can leave this part for later. The labs run ContextPlay from source, at a pinned revision, and look inside each framework's own runtime. They use a synthetic museum catalog and an offline stand-in for the model, so they need no key.
+
+### Set up the pinned core
+
+Work in your clone of this repository, the `contextplay-tutorials` folder of [your first replay](start/first-replay.md#1-install-and-run). If you have none, make it:
+
+```sh
+git clone https://github.com/contextplay-ai/contextplay-tutorials.git
+cd contextplay-tutorials
+```
+
+You also need [uv](https://docs.astral.sh/uv/). These lines fetch ContextPlay at the revision named in [core.ref](core.ref) and install it for Python 3.13, which works for all six labs. They need the network. The lessons run offline.
 
 ```sh
 git clone https://github.com/contextplay-ai/contextplay.git core
@@ -37,9 +48,9 @@ git -C core checkout --detach "$(cat core.ref)"
 (cd core && uv sync --locked --python 3.13)
 ```
 
-[core.ref](core.ref) points to the exact core revision used for these labs. Run the commands from this tutorials checkout unless a lab says otherwise.
+Run the other commands of this part from the same folder, unless a lab says otherwise.
 
-## 1. Try one edit in both scopes
+### 1. Try one edit in both scopes
 
 ```sh
 core/.venv/bin/python tutorial.py
@@ -62,7 +73,7 @@ Read [tutorial.py](tutorial.py) beside the report. An explicit prompt input work
 
 Change `draft_prefix` in [config.yaml](config.yaml) and run again. Which answer and digest change? Then change `opening` and compare the research handoff with the explicit input. To try a different file without editing the supplied fixture, pass `--config PATH`.
 
-## 2. Follow a framework lab
+### 2. Follow a framework lab
 
 | Lab | What to inspect |
 | --- | --- |
@@ -75,7 +86,7 @@ Change `draft_prefix` in [config.yaml](config.yaml) and run again. Which answer 
 
 Each framework lab uses the pinned core's native runtime and the same local catalog. Run workflow scope to inspect the tool and writer together. Run prompt scope to compare the isolated writer. Neither path sends the staged message. Keep ADK and CrewAI in their own environments.
 
-## 3. Run the quick check
+### 3. Run the quick check
 
 ```sh
 ./scripts/check.sh
@@ -84,6 +95,8 @@ Each framework lab uses the pinned core's native runtime and the same local cata
 This runs both scope orders for the tutorial, then the plain Python and LangGraph lesson suites. If the core lives elsewhere, set `CONTEXTPLAY_CORE_DIR` to its checkout path. For an optional framework, run that lab's `examples.check` command in its own environment.
 
 See the [core example guide](https://github.com/contextplay-ai/contextplay-examples) for observability, startup diagnostics, and standalone applications.
+
+Authors who add pages follow [AUTHORING.md](AUTHORING.md).
 
 ## License
 

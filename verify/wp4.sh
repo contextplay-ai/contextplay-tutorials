@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Verify the Node.js, Go and Java quickstarts (WP4).
-# Runs each documented command in page order and checks its output with grep -F.
-# Network is used only for npm install and, when no populated core is given, git clone.
+# Verify the offline Node.js starter and the Go and Java quickstarts (WP4). wp2.sh checks node.md.
+# Installs use the network, and so do the clones of core and the examples repository. Set
+# CONTEXTPLAY_CORE_DIR to use a core checkout instead, and CONTEXTPLAY_VERIFY_CLONE=0 to use the
+# examples checkout in CONTEXTPLAY_EXAMPLES_DIR. No model provider is called.
 set -euo pipefail
 
 TUTORIALS_DIR="${CONTEXTPLAY_TUTORIALS_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 CORE_DIR="${CONTEXTPLAY_CORE_DIR:-}"
+EXAMPLES_DIR="${CONTEXTPLAY_EXAMPLES_DIR:-$(dirname "$TUTORIALS_DIR")/contextplay-examples}"
+[ "${CONTEXTPLAY_VERIFY_CLONE:-1}" = 0 ] || EXAMPLES_DIR=""
 WORK="${CONTEXTPLAY_VERIFY_DIR:-$(mktemp -d)}/wp4"
-CORE_URL="https://github.com/contextplay-ai/contextplay.git"
-ANSWER='"answer":"Today: Orbit opens at 10:30 in Hall B."'
 
 rm -rf "$WORK"
 mkdir -p "$WORK"
@@ -61,7 +62,7 @@ else
     fail "node: baseline and candidate in both scopes"
   fi
 
-  # Claims made in "What you just saw" and "Add this to your own app".
+  # What the handbook says about both scopes, and the messages of the Node.js SDK.
   cat >"$WORK/contextplay-node/claims.mjs" <<'EOF'
 import { Experiment, digest } from "contextplay";
 const release = { extract: { prefix: "" }, writer: { prefix: "Open at " } };
@@ -104,90 +105,79 @@ EOF
     "Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'contextplay'"
 fi
 
-# ---------------------------------------------------------------- core checkout for Go and Java
-core_ready=0
-prepare_core() {
-  if [ "$core_ready" = 1 ]; then return 0; fi
-  cd "$WORK"
-  if [ -n "$CORE_DIR" ] && [ -f "$CORE_DIR/examples/go/main.go" ]; then
-    cp -r "$CORE_DIR" "$WORK/contextplay"
-    pass "core: copy of $CORE_DIR (stands in for git clone --recurse-submodules)"
-  elif git clone --quiet --recurse-submodules "$CORE_URL" >"$WORK/clone.log" 2>&1; then
-    pass "core: git clone --recurse-submodules"
+# ---------------------------------------------------------------- Go and Java
+# Each page shows a file of step-by-step/other-languages in the examples repository. The commands
+# below come from the page. A scripted stand-in from that repository answers in place of Claude.
+STEPS="$WORK/contextplay-examples/step-by-step"
+
+# repo NAME DIR: link a checkout, or clone the public repository when DIR is empty.
+repo() {
+  if [ -n "$2" ]; then
+    ln -s "$2" "$WORK/$1"
   else
-    fail "core: git clone --recurse-submodules"
-    return 1
+    git clone --quiet --depth 1 "https://github.com/contextplay-ai/$1.git" "$WORK/$1"
   fi
-  core_ready=1
+}
+# block PAGE LANGUAGE N: the Nth fenced block of that language.
+block() {
+  awk -v open="\`\`\`$2" -v want="$3" '$0 == open {n++; on = (n == want); next} /^```/ {on = 0} on' "$1"
+}
+# IDs and times differ in every run.
+mask() {
+  sed -E -e 's/"(id|run_id|invocation_id)": ?"[^"]*"/"\1"/' -e 's/"duration_ms": ?[0-9]+/"duration_ms"/'
 }
 
-# ---------------------------------------------------------------- Go
-if ! command -v go >/dev/null; then
-  skip "go (needs Go 1.22+)"
-elif prepare_core; then
-  cd "$WORK/contextplay/sdk/go-client"
-  # Step 1 runs team; the other lessons feed "What you just saw".
-  for lesson in team prompt chain tools; do
-    GOPROXY=off GOWORK=off go run ../../examples/go/main.go "$lesson" >"$WORK/go-$lesson.out" 2>&1 || true
-  done
-  count() { grep -oF '"framework":"go"' "$1" | wc -l | tr -d ' '; }
-  expect "go: prompt" "$WORK/go-prompt.out" '"lesson":"prompt"' "$ANSWER" '"catalog_reads":0,"messages_staged":0'
-  expect "go: chain" "$WORK/go-chain.out" '"lesson":"chain"' "$ANSWER" '"catalog_reads":0,"messages_staged":0'
-  expect "go: tools" "$WORK/go-tools.out" '"lesson":"tools"' "$ANSWER" '"catalog_reads":1,"messages_staged":0'
-  expect "go: team" "$WORK/go-team.out" '"lesson":"team"' "$ANSWER" '"catalog_reads":1,"messages_staged":1' \
-    '"boundary":"client_request"' '"fidelity":"metadata"'
-  got="$(count "$WORK/go-prompt.out") $(count "$WORK/go-chain.out") $(count "$WORK/go-tools.out") $(count "$WORK/go-team.out")"
-  if [ "$got" = "2 4 3 7" ]; then pass "go: event counts 2 4 3 7"; else fail "go: event counts (got $got)"; fi
-  order="$(grep -oE '"kind":"[a-z]+"|"path":\[[^]]*\]' "$WORK/go-team.out" | tr '\n' ' ')"
-  want='"kind":"tool" "path":["researcher","catalog"] "kind":"provider" "path":["researcher","research"] "kind":"model" "path":["researcher","research"] "kind":"agent" "path":["researcher"] "kind":"provider" "path":["guide","answer"] "kind":"model" "path":["guide","answer"] "kind":"agent" "path":["guide"] '
-  if [ "$order" = "$want" ]; then pass "go: team event order"; else fail "go: team event order (got $order)"; fi
+check_language() {
+  local name="$1" file="$2" page="$TUTORIALS_DIR/quickstarts/$1.md" app="$WORK/museum-$1"
+  if block "$page" "$name" 1 | cmp -s - "$STEPS/other-languages/$name/$file"; then
+    pass "$name.md: shows the tested $file"
+  else
+    fail "$name.md: shows the tested $file"
+  fi
+  block "$page" sh 1 | grep -v -e '^git clone' -e '^export' >"$WORK/$name-setup.sh"
+  if (cd "$WORK" && bash -e "$name-setup.sh") >"$WORK/$name-setup.log" 2>&1; then
+    pass "$name.md: set up"
+  else
+    fail "$name.md: set up (log: $WORK/$name-setup.log)"
+    return 0
+  fi
+  block "$page" "$name" 1 >"$app/$file"
+  block "$page" sh 2 >"$WORK/$name-run.sh"
+  (cd "$app" && ANTHROPIC_API_KEY=offline ANTHROPIC_BASE_URL="$url" bash "$WORK/$name-run.sh") >"$WORK/$name.out" 2>&1 || true
+  if [ "$(mask <"$WORK/$name.out")" = "$(block "$page" text 1 | mask)" ]; then
+    pass "$name.md: output"
+  else
+    fail "$name.md: output (log: $WORK/$name.out)"
+  fi
+  # Nothing listens on port 9. Another HOME hides a sign-in that Anthropic's SDK would use.
+  (cd "$app" && env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN HOME="$WORK" ANTHROPIC_BASE_URL=http://127.0.0.1:9 \
+    bash "$WORK/$name-run.sh") >"$WORK/$name-no-key.out" 2>&1 || true
+  expect "$name.md: message of a missing key" "$WORK/$name-no-key.out" \
+    "$(sed -n 's/^\*\*If it does not match\.\*\* `\([^`]*\)`.*/\1/p' "$page")"
+}
 
-  # Failure rows in "If something went wrong".
-  (cd "$WORK/contextplay" && GOPROXY=off GOWORK=off go run examples/go/main.go prompt) >"$WORK/go-root.out" 2>&1 || true
-  expect "go: examples path from repository root" "$WORK/go-root.out" "go.mod file not found in current directory or any parent directory"
-  (cd "$WORK/contextplay" && GOPROXY=off GOWORK=off go run ../../examples/go/main.go team) >"$WORK/go-root-page.out" 2>&1 || true
-  expect "go: page command from repository root" "$WORK/go-root-page.out" "stat ../../examples/go/main.go: no such file or directory"
-  GOPROXY=off GOWORK=off go run ../../examples/go/main.go museum >"$WORK/go-name.out" 2>&1 || true
-  expect "go: misspelled lesson" "$WORK/go-name.out" "choose prompt, chain, tools, or team"
-  mkdir -p "$WORK/nosub/sdk" "$WORK/nosub/examples"
-  cp -r "$WORK/contextplay/sdk/go-client" "$WORK/nosub/sdk/"
-  (cd "$WORK/nosub/sdk/go-client" && GOPROXY=off GOWORK=off go run ../../examples/go/main.go prompt) >"$WORK/go-nosub.out" 2>&1 || true
-  expect "go: clone without submodules" "$WORK/go-nosub.out" "stat ../../examples/go/main.go: no such file or directory"
+# The macOS java stub prints no version.
+go_minor="$(go env GOVERSION 2>/dev/null | sed -n 's/^go1\.\([0-9]*\).*/\1/p' || true)"
+java_major="$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1 || true)"
+if [ "${go_minor:-0}" -ge 25 ] || [ "${java_major:-0}" -ge 25 ]; then
+  repo contextplay "$CORE_DIR"
+  repo contextplay-examples "$EXAMPLES_DIR"
+  python3 "$STEPS/standin.py" 0 "$WORK/requests.jsonl" >"$WORK/url" &
+  trap 'kill %1' EXIT
+  for _ in $(seq 50); do [ -s "$WORK/url" ] && break || sleep 0.1; done
+  url="$(cat "$WORK/url")"
 fi
-
-# ---------------------------------------------------------------- Java
-java_major() {
-  java -version 2>&1 | sed -n 's/.*version "\([0-9][0-9]*\).*/\1/p' | head -n 1
-}
-# macOS ships java and javac stubs that exit non-zero without a JDK.
-if ! command -v java >/dev/null || ! command -v javac >/dev/null || ! java -version >/dev/null 2>&1; then
-  skip "java (needs JDK 25)"
+if [ "${go_minor:-0}" -ge 25 ]; then
+  GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)"
+  export GOPATH GOCACHE
+  check_language go main.go
 else
-  major="$(java_major)"
-  major="${major:-0}"
-  if [ "$major" -ge 25 ] && command -v uv >/dev/null && command -v gofmt >/dev/null && prepare_core; then
-    cd "$WORK/contextplay"
-    if uv sync --locked --python 3.13 >"$WORK/uv.log" 2>&1; then pass "java: uv sync --locked"; else fail "java: uv sync --locked"; fi
-    if .venv/bin/python scripts/package-clients.py --output tmp/client-demo >"$WORK/jar.log" 2>&1; then
-      pass "java: package-clients.py"
-    else
-      fail "java: package-clients.py"
-    fi
-    java -cp tmp/client-demo/contextplay-jvm.jar examples/jvm/Museum.java prompt >"$WORK/java-prompt.out" 2>&1 || true
-    expect "java: prompt" "$WORK/java-prompt.out" '"lesson":"prompt"' "$ANSWER" '"catalog_reads":0,"messages_staged":0'
-    java -cp tmp/client-demo/contextplay-jvm.jar examples/jvm/Museum.java team >"$WORK/java-team.out" 2>&1 || true
-    expect "java: team" "$WORK/java-team.out" '"lesson":"team"' "$ANSWER" '"catalog_reads":1,"messages_staged":1'
-  else
-    skip "java (needs JDK 25, uv and gofmt; found JDK $major)"
-  fi
-  if [ "$major" -lt 25 ]; then
-    # The page quotes these two messages, reproduced on an older JDK.
-    printf 'final class Probe {}\n' >"$WORK/Probe.java"
-    javac --release 25 -d "$WORK/probe" "$WORK/Probe.java" >"$WORK/javac.out" 2>&1 || true
-    expect "java: old JDK message" "$WORK/javac.out" "error: release version 25 not supported"
-    (cd "$WORK" && java -cp nothing.jar examples/jvm/Museum.java team) >"$WORK/java-missing.out" 2>&1 || true
-    expect "java: missing example message" "$WORK/java-missing.out" "Could not find or load main class examples.jvm.Museum.java"
-  fi
+  skip "go.md (needs Go 1.25 or later)"
+fi
+if [ "${java_major:-0}" -ge 25 ]; then
+  check_language java Museum.java
+else
+  skip "java.md (needs JDK 25 or later)"
 fi
 
 if [ "$fails" -ne 0 ]; then

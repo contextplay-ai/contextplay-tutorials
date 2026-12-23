@@ -1,65 +1,53 @@
 # What next
 
-**Reference** · 5 routes · 5 minutes to choose
+**Reference** · 5 questions · 3 minutes
 
-You have run one edit in both scopes and read the report. Pick the route that matches your next question. Each route says what it needs, where to start and what it does not cover yet.
+You ran one edit in both scopes and read the report. Pick the question you have now.
 
-| Your next question | Route | Needs |
+| Your next question | Start here | You need |
 | --- | --- | --- |
-| How does this look in a browser? | [The Studio](#the-studio) | Rust 1.89+, Python 3.11+, Linux or macOS |
-| How does each framework hand data to the writer? | [Framework labs](#framework-labs) | Git, uv, CPython 3.13, a core checkout at the pinned revision |
-| Can I try this on my own workflow? | [Your own app](#your-own-app) | The SDK and your framework |
-| How does a draft become the release? | [Review and release](#review-and-release) | The Studio or the CLI |
-| Can my team share experiments? | [Team pilot](#team-pilot) | PostgreSQL, a source checkout |
-
-## The Studio
-
-The Studio is the local browser workbench that ships with the `contextplay` command. It shows the same ideas you met here: a selected call, an edit, two arms and a trace of what ran. It also adds two scopes between prompt and workflow. Agent scope runs the selected call together with the rest of its agent, such as Analyze then verify. Downstream scope also runs the calls that use its answer, such as Writing and Editing.
-
-![A ladder of four scopes for the Research assistant example: prompt runs one call per arm, agent two, downstream four and workflow eight.](../brand/scope-ladder.svg)
-
-Start with [Take it to the Studio](../playbook/06-studio.md), which runs `init`, `replay` and `serve` on the slides example. Then follow the [Research walkthrough](https://github.com/contextplay-ai/contextplay-docs/blob/main/platform-workbench.md) and the [Slides walkthrough](https://github.com/contextplay-ai/contextplay-docs/blob/main/workbench.md).
-
-**Limit.** The Studio installed with Cargo is the 0.1.0 release. The current walkthroughs describe the [workbench from source](https://github.com/contextplay-ai/contextplay-docs/blob/main/install.md#run-the-current-workbench-from-source), so some screens differ. Keep either one on trusted synthetic workloads.
-
-## Framework labs
-
-The six labs in this repository follow the museum lesson through each framework's own runtime: a function handoff, a subgraph, a chain, delegated research, an agent session or a task context. Each one runs both scopes on a core checkout pinned in [core.ref](../core.ref). Set it up once with [Set up the pinned core](../README.md#set-up-the-pinned-core), then open the [Plain Python lab](../labs/python.md) or the lab for your framework from the [tutorials README](../README.md#2-follow-a-framework-lab).
-
-**Limit.** The labs use module names that exist only at the pinned revision. On core `main` they fail with [No module named examples](troubleshooting.md#no-module-named-examples).
+| How do I do this with my framework? | [Example gallery](../gallery/README.md) | An Anthropic or OpenAI key |
+| How do I add it to the app I have? | [Your own app](#your-own-app) | Your app and the SDK |
+| How does this look in a browser? | [The Studio](#the-studio) | Rust 1.89 or later, Python 3.11 or later |
+| How does an edit become the release? | [Review and release](#review-and-release) | The same as the Studio |
+| Can my team share the results? | [A team service](#a-team-service) | A PostgreSQL database |
 
 ## Your own app
 
-Run your unchanged application first. Then add [observation](glossary.md#observation) to find the call that owns the wording, and only then wire up replay.
+[Use ContextPlay in your own app](https://contextplay-ai.github.io/contextplay/docs/handbook/your-own-app.html) starts from a small app and makes four changes, one at a time. A table at its end says what each part of your own code becomes.
 
-1. Install only what you use. The base Python package needs no framework. See [Install only the Python integration you use](https://github.com/contextplay-ai/contextplay-docs/blob/main/python-install.md).
-2. Find your framework's hook in the [examples hook table](https://github.com/contextplay-ai/contextplay-examples/blob/main/README.md#add-contextplay-to-an-existing-app): `observer.observed`, middleware, `Callbacks` or a scoped `Listener`.
-3. For edit and replay in Python, send each model call through `invoke(step, inputs)` inside an `Experiment`. The [comparison harness](https://github.com/contextplay-ai/contextplay-examples/blob/main/lab/experiment.py) shows the boundaries to keep.
-4. Check your installed framework before you trust a run. The [Python startup checks](https://github.com/contextplay-ai/contextplay-docs/blob/main/adapter-startup.md) refuse a missing package or a version you did not pin.
+If you do not know yet which call writes the words you want to change, do [play 1](../playbook/01-find-the-call.md) of the playbook. It shows how to print what each call was told and what it answered.
 
-The playbook walks through the same order on the tide example, starting at [Find the call that owns the wording](../playbook/01-find-the-call.md).
+**Limit.** Go and Java apps can record their calls. They cannot edit and replay them.
 
-**Limit.** The replay launcher accepts your own script only when it has the same three-function shape as the standalone chains. Other agent graphs start with observation and need explicit replay integration. Go and Java observe only.
+## The Studio
+
+The Studio is a local web page that comes with the `contextplay` command. You pick a call, type an edit and read both answers, without writing code. Three pages take you through it:
+
+1. [Take it to Studio](../playbook/06-studio.md) compares one edit on a slide title.
+2. [Tour Studio](https://contextplay-ai.github.io/contextplay/docs/handbook/studio.html) shows the same page step by step, with a picture for each step.
+3. [Open the museum workflows in Studio](https://contextplay-ai.github.io/contextplay/docs/handbook/studio-museum.html) runs documents, tools and a team of agents.
+
+The Studio adds two scopes between prompt and workflow. Agent scope runs the selected call with the rest of its agent. Downstream scope also runs the calls that use its answer. The picture shows how many calls each scope makes in the sample workflow named Research assistant.
+
+![A ladder of four scopes for the Research assistant example: prompt runs one call per arm, agent two, downstream four and workflow eight.](../brand/scope-ladder.svg)
+
+**Limit.** The models in these sample workflows are scripted. They show what an edit reaches, not how a real model would answer.
 
 ## Review and release
 
-A good candidate is not yet a release. Before anyone changes the [release](glossary.md#release), record what you compared and why. [Decide: keep, revise or drop](../playbook/05-decide.md) gives you a one-page decision record built from report fields.
+A good candidate is not a [release](glossary.md#release) yet. First write down what you compared and why, as [play 5](../playbook/05-decide.md) does. Then test the edit on more than one question, and keep some questions back for a final check.
 
-From there, the core README row [Can we ship it?](https://github.com/contextplay-ai/contextplay/blob/main/README.md#what-changed-the-answer) points to the next steps: evaluate the candidate on held-out cases, review the evidence, then promote the approved version. In the terminal, `contextplay --help` lists the `draft`, `evaluate`, `promote` and `rollback` commands, and the [CLI walkthrough](https://github.com/contextplay-ai/contextplay-docs/blob/main/platform-cli.md) shows the developer workflow around them.
+- [Register your own workflow](https://contextplay-ai.github.io/contextplay/docs/handbook/platform-workflows.html) does this in the Studio: test questions, a review and a release.
+- [Evaluate an edit from the command line](https://contextplay-ai.github.io/contextplay/docs/handbook/cli-evaluate.html) and [Release and roll back from the command line](https://contextplay-ai.github.io/contextplay/docs/handbook/cli-release.html) do it in the terminal.
 
-**Limit.** Promotion needs separate review. A passing example says nothing about model quality on your own data.
+**Limit.** ContextPlay checks what you ask it to check. Whether the questions are the right ones is your decision.
 
-## Team pilot
+## A team service
 
-The team service shares registered workflows, experiments and Slides Studio between authenticated users. It needs a dedicated PostgreSQL database, a private volume shared by the service and worker, and a key per tenant. Start single-user work in local mode first.
+[Run a shared team service on one machine](https://contextplay-ai.github.io/contextplay/docs/handbook/team-service.html) shares one Studio between several people, with a token for each of them. Your apps can [send observations to it](https://contextplay-ai.github.io/contextplay/docs/handbook/send-observations.html).
 
-Read the [team pilot guide](https://github.com/contextplay-ai/contextplay-docs/blob/main/team.md), then the [governed releases guide](https://github.com/contextplay-ai/contextplay-docs/blob/main/governance.md) for reviewer roles, and the [deployment guide](https://github.com/contextplay-ai/contextplay-docs/blob/main/deployment.md) before you share anything.
-
-**Limit.** The authenticated team service is a pilot. Production capacity and model quality need separate testing. Customer data, untrusted code and paid team releases need separate qualification.
-
-## Want a real model?
-
-Every program page uses synthetic models on purpose. When you are ready to try free-form instructions with a model installed on your own machine, read the [opt-in local model experiment](https://github.com/contextplay-ai/contextplay-docs/blob/main/adapters.md#opt-in-local-model-experiment). An operator must enable it in the config first.
+**Limit.** The team service is a pilot. Test it with synthetic data before you put anything else on it.
 
 ## Next
 

@@ -1,31 +1,52 @@
 # Troubleshooting
 
-**Reference** · 20 symptoms · each one reproduced unless marked
+**Reference** · 21 symptoms · each one reproduced unless marked
 
-Find the message you see in the table, then follow its entry. Each entry gives the exact text, the cause and a fix command. The failures were triggered on purpose on Linux with synthetic data, and the repository checks trigger them again and compare the quoted text.
+Find the message you see in a table, then follow its entry. Each entry gives the exact text, the cause and a fix. For a message about a model or your own `Experiment`, such as `unknown step or field`, open the [handbook's troubleshooting page](https://contextplay-ai.github.io/contextplay/docs/handbook/troubleshooting.html).
 
 | Message or behaviour | Where it appears | Entry |
 | --- | --- | --- |
+| A message about a missing key, such as `Could not resolve authentication method` | Quickstarts, plays 1 to 5 | [No key in this terminal](#no-key-in-this-terminal) |
 | `command not found` for `python3`, `git`, `uv` or `cargo` | Any page | [Command not found](#command-not-found) |
 | `No matching distribution found for contextplay==0.1.0` | First replay, any SDK install | [Python too old for the SDK](#python-too-old-for-the-sdk) |
 | `ensurepip is not available`, then `No module named pip` | `python3 -m venv` | [Virtual environment has no pip](#virtual-environment-has-no-pip) |
 | `No module named 'contextplay'` or `No module named 'yaml'` | First replay, `scripts/observe.py`, `scripts/replay.py` | [SDK not in this interpreter](#sdk-not-in-this-interpreter) |
-| `Experiment refused. Check the pinned script, ...` | `scripts/replay.py` | [Experiment refused](#experiment-refused) |
-| `No module named examples.python.api` | Labs on core main | [No module named examples](#no-module-named-examples) |
-| `No module named pip` after `uv venv` | A uv environment | [No module named pip](#no-module-named-pip) |
 | `Run contextplay init in an empty directory` | `contextplay init` | [Init needs an empty directory](#init-needs-an-empty-directory) |
 | `Address already in use (os error 98)`, or `(os error 48)` on macOS | `contextplay serve` | [Port 8417 in use](#port-8417-in-use) |
+| `ScopedValue is a preview API and is disabled by default` | Java quickstart, offline Java files | [Java version](#java-version) |
+| `Cannot find package 'contextplay'` | Node.js | [Node cannot find contextplay](#node-cannot-find-contextplay) |
+| Commands fail on Windows | Any page | [Windows](#windows) |
+
+These messages come from the [offline example files](../gallery/offline-files.md) and the [labs](../README.md#go-deeper-with-the-labs):
+
+| Message or behaviour | Where it appears | Entry |
+| --- | --- | --- |
+| `Experiment refused. Check the pinned script, ...` | `scripts/replay.py` | [Experiment refused](#experiment-refused) |
+| Refusal with the planner variable set | `scripts/replay.py` | [Planner not found](#planner-not-found) |
+| `No module named examples.python.api` | Labs on core main | [No module named examples](#no-module-named-examples) |
+| `No module named pip` after `uv venv` | A uv environment | [No module named pip](#no-module-named-pip) |
 | `differs from the profile pin`, `package_version_mismatch` | Observation, labs | [Package version mismatch](#package-version-mismatch) |
 | `runtime_mismatch` | Labs on Python 3.14 | [Runtime mismatch](#runtime-mismatch) |
 | `No package metadata was found`, `package_missing` | Observation, labs | [Package missing](#package-missing) |
 | Only `candidate` in the report | Replay, labs | [Only one answer](#only-one-answer) |
 | `Input should be a valid string` | `tutorial.py`, labs | [YAML validation error](#yaml-validation-error) |
-| Refusal with the planner variable set | `scripts/replay.py` | [Planner not found](#planner-not-found) |
 | `Use CPython 3.12 or later for script observation` | `scripts/observe.py` | [Wrong Python](#wrong-python) |
 | Shared packages change version | One environment for every track | [ADK and CrewAI conflict](#adk-and-crewai-conflict) |
-| `error: release version 25 not supported` | Java client build | [Java version](#java-version) |
-| `Cannot find package 'contextplay'` | Node.js | [Node cannot find contextplay](#node-cannot-find-contextplay) |
-| Commands fail on Windows | Any page | [Windows](#windows) |
+
+## No key in this terminal
+
+The file calls Claude or OpenAI and finds no key. Each library says it in its own words:
+
+| You use | Claude | OpenAI |
+| --- | --- | --- |
+| Plain Python, Node.js | `Could not resolve authentication method` | |
+| LangGraph, LangChain, Deep Agents | `Anthropic authentication failed` | `Missing credentials` |
+| Google ADK | `Missing Anthropic API Key` | `Missing credentials` |
+| CrewAI | `ANTHROPIC_API_KEY is required for model` | `OPENAI_API_KEY is required for model` |
+| Go | `no Anthropic credentials found` | |
+| Java | `NullPointerException: value` | |
+
+A key that you export is gone when that terminal closes. Run the `export` line of the page again, in the terminal that runs the file. [Keys and models](https://contextplay-ai.github.io/contextplay/docs/handbook/troubleshooting.html#keys-and-models) has the other messages about keys and model names.
 
 ## Command not found
 
@@ -39,8 +60,8 @@ Install the tool, then open a new terminal so the shell finds it. Each row of th
 
 - `python3`: install Python 3.11 or newer. Every Python page needs it.
 - `git`: install Git. The first replay needs it to clone this repository.
-- `uv`: install [uv](https://docs.astral.sh/uv/). The quickstarts, the playbook and the labs need it. The first replay does not.
-- `cargo`: install Rust 1.89 or newer with rustup. Only replay in the quickstarts and the playbook needs it, to build the [planner](glossary.md#planner). The first replay does not. The rustup installer adds `$HOME/.cargo/bin` to your shell profile. Until you open a new terminal, load it in the current one:
+- `uv`: install [uv](https://docs.astral.sh/uv/). The labs and the offline example files need it. The first replay does not.
+- `cargo`: install Rust 1.89 or newer with rustup. It builds Studio in [play 6](../playbook/06-studio.md) and the [planner](glossary.md#planner) for the offline example files. The first replay does not need it. The rustup installer adds `$HOME/.cargo/bin` to your shell profile. Until you open a new terminal, load it in the current one:
 
 **Not verified here.** Rust was already installed on the test machine, so the line below was not run after a fresh rustup install.
 
@@ -130,6 +151,84 @@ The SDK installs PyYAML, so the cure is the same. Run the launcher with the inte
 
 **Check.** The first replay prints its table, ending with **Release unchanged: yes**.
 
+## Init needs an empty directory
+
+`contextplay init` writes a starter workspace and refuses a directory that already has files.
+
+```sh
+contextplay init
+```
+
+```text
+{"code":"CLI_ERROR","message":"Run contextplay init in an empty directory"}
+```
+
+Create a new directory and run `init` before you create the virtual environment, because `.venv` counts as content.
+
+```sh
+mkdir contextplay-demo
+cd contextplay-demo
+contextplay init
+```
+
+**Check.** `init` prints `"status":"initialized"` and creates `config.yaml`, `web` and `workflows`.
+
+## Port 8417 in use
+
+`contextplay serve` stops at once.
+
+```text
+{"code":"CLI_ERROR","message":"Address already in use (os error 98)"}
+```
+
+On macOS the same message ends with `(os error 48)`. The number is the operating system's own code for a port in use.
+
+Another program already listens on `127.0.0.1:8417`, usually an earlier `contextplay serve` in another terminal. Stop that one with Ctrl+C. To keep both, start the new one on another loopback port from the workspace directory.
+
+```sh
+contextplay serve --listen 127.0.0.1:8418
+```
+
+**Check.** The server prints `ContextPlay at http://127.0.0.1:8418` and the page loads at that address.
+
+## Java version
+
+The ContextPlay client for Java does not compile with an older JDK.
+
+```text
+error: ScopedValue is a preview API and is disabled by default.
+```
+
+JDK 21 to 24 print this line. Even older ones print `cannot find symbol` for the same class, `ScopedValue`. Install [JDK 25 or later](https://jdk.java.net/), open a new terminal and look at both versions:
+
+```sh
+java -version
+javac -version
+```
+
+**Check.** Both print 25 or later. Then run the `javac` line of your page again.
+
+## Node cannot find contextplay
+
+Node.js stops before your script runs.
+
+```text
+Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'contextplay' imported from /path/to/experiment.mjs
+```
+
+The package is not installed in the directory that holds the script, or in any parent directory. Install it beside the script. The install needs network access and Node.js 20 or newer.
+
+```sh
+npm install contextplay@0.1.0
+node experiment.mjs
+```
+
+## Windows
+
+**Not verified here.** No program page was run on Windows, and the ContextPlay repositories do not cover it.
+
+The Studio and CLI state Linux or macOS. Command blocks in this program use POSIX shell syntax and paths such as `.venv/bin/python`. On Windows, use a Linux or macOS machine for now. Windows Subsystem for Linux may work but was not tested.
+
 ## Experiment refused
 
 You run a replay from a `contextplay-examples` checkout and the launcher prints one line, then exits with status 2.
@@ -155,6 +254,16 @@ export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-p
 **Check.** The report shows **Open the survey gate at 06:40.** for the baseline and **Close the survey gate at 06:40.** for the candidate.
 
 **If it does not match.** Work through the other causes the launcher covers, in this order: CPython 3.12 or newer ([Wrong Python](#wrong-python)), the pinned package versions ([Package version mismatch](#package-version-mismatch)), an unchanged script file, an input that matches the profile pattern, and a saved input younger than one hour. A workflow comparison needs a [budget](glossary.md#budget) of four. A refused arm is never retried automatically.
+
+## Planner not found
+
+You set `CONTEXTPLAY_PLANNER_EXECUTABLE`, but the replay is still refused with the [Experiment refused](#experiment-refused) line. The launcher does not say that the file is missing. Check that the variable names an existing file.
+
+```sh
+ls -l "$CONTEXTPLAY_PLANNER_EXECUTABLE"
+```
+
+`cargo install --root DIR` places the binary in `DIR/bin/contextplay-plan`. Without `--root` it goes to `~/.cargo/bin/contextplay-plan`. A build from a core checkout puts it in `target/debug/contextplay-plan`. Use an absolute path, and export the variable in the same terminal that runs the launcher.
 
 ## No module named examples
 
@@ -198,46 +307,6 @@ uv pip install --python .venv-demo/bin/python contextplay==0.1.0
 ```
 
 If you prefer pip, create the environment with `python3 -m venv` instead, as [First replay](../start/first-replay.md#1-install-and-run) does.
-
-## Init needs an empty directory
-
-`contextplay init` writes a starter workspace and refuses a directory that already has files.
-
-```sh
-contextplay init
-```
-
-```text
-{"code":"CLI_ERROR","message":"Run contextplay init in an empty directory"}
-```
-
-Create a new directory and run `init` before you create the virtual environment, because `.venv` counts as content.
-
-```sh
-mkdir contextplay-demo
-cd contextplay-demo
-contextplay init
-```
-
-**Check.** `init` prints `"status":"initialized"` and creates `config.yaml`, `web` and `workflows`.
-
-## Port 8417 in use
-
-`contextplay serve` stops at once.
-
-```text
-{"code":"CLI_ERROR","message":"Address already in use (os error 98)"}
-```
-
-On macOS the same message ends with `(os error 48)`. The number is the operating system's own code for a port in use.
-
-Another program already listens on `127.0.0.1:8417`, usually an earlier `contextplay serve` in another terminal. Stop that one with Ctrl+C. To keep both, start the new one on another loopback port from the workspace directory.
-
-```sh
-contextplay serve --listen 127.0.0.1:8418
-```
-
-**Check.** The server prints `ContextPlay at http://127.0.0.1:8418` and the page loads at that address.
 
 ## Package version mismatch
 
@@ -327,16 +396,6 @@ In the labs, use `core/.venv/bin/python` instead.
 
 **Check.** The baseline answer is **Visitor information: Orbit opens at 10:30 in Hall B.**
 
-## Planner not found
-
-You set `CONTEXTPLAY_PLANNER_EXECUTABLE`, but the replay is still refused with the [Experiment refused](#experiment-refused) line. The launcher does not say that the file is missing. Check that the variable names an existing file.
-
-```sh
-ls -l "$CONTEXTPLAY_PLANNER_EXECUTABLE"
-```
-
-`cargo install --root DIR` places the binary in `DIR/bin/contextplay-plan`. Without `--root` it goes to `~/.cargo/bin/contextplay-plan`. A build from a core checkout puts it in `target/debug/contextplay-plan`. Use an absolute path, and export the variable in the same terminal that runs the launcher.
-
 ## Wrong Python
 
 The examples scripts need CPython 3.12 or newer. On Python 3.11 the observer stops with a usage message, and `scripts/replay.py` prints the [Experiment refused](#experiment-refused) line.
@@ -345,13 +404,11 @@ The examples scripts need CPython 3.12 or newer. On Python 3.11 the observer sto
 observe.py: error: Use CPython 3.12 or later for script observation
 ```
 
-The SDK itself installs on Python 3.11, so a working first replay does not prove the version is right for the examples. Framework tracks use 3.13, and CrewAI needs exactly 3.13. Create the environment with an explicit version from the examples checkout.
+The SDK itself installs on Python 3.11, so a working first replay does not prove the version is right for the examples. CrewAI runs on 3.12 and 3.13 here, not on 3.14. Python 3.13 works for every framework, and the labs ask for it. Create the environment with an explicit version from the examples checkout.
 
 ```sh
 uv venv --python 3.13 .venv-demo
 ```
-
-The full version table is in [Before you begin](../start/before-you-begin.md#versions).
 
 ## ADK and CrewAI conflict
 
@@ -361,48 +418,11 @@ Installing CrewAI into the same environment as the other tracks succeeds, but it
 uv venv --python 3.13 .venv-adk
 uv pip install --python .venv-adk/bin/python -r adk/standalone/requirements.txt contextplay==0.1.0
 uv venv --python 3.13 .venv-crewai
-uv pip install --python .venv-crewai/bin/python -r crewai/standalone/requirements.txt contextplay==0.1.0
+uv pip install --python .venv-crewai/bin/python \
+  -r crewai/standalone/requirements.txt contextplay==0.1.0
 ```
 
 **Limit.** The exact versions above come from a resolution on 2026-12-17 and move as packages release. The rule does not.
-
-## Java version
-
-Building the Java client JAR with an older JDK fails inside `scripts/package-clients.py`.
-
-```text
-error: release version 25 not supported
-```
-
-The client compiles with `javac --release 25`. JDK 21, the version on the test machine, produced the message above. Install JDK 25 or newer and confirm with `java -version`, then build again from the core checkout root.
-
-**Not verified here.** The test machine has JDK 21, so the build with JDK 25 below was not run.
-
-```sh
-.venv/bin/python scripts/package-clients.py --output tmp/client-demo
-java -cp tmp/client-demo/contextplay-jvm.jar examples/jvm/Museum.java team
-```
-
-## Node cannot find contextplay
-
-Node.js stops before your script runs.
-
-```text
-Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'contextplay' imported from /path/to/experiment.mjs
-```
-
-The package is not installed in the directory that holds the script, or in any parent directory. Install it beside the script. The install needs network access and Node.js 20 or newer.
-
-```sh
-npm install contextplay@0.1.0
-node experiment.mjs
-```
-
-## Windows
-
-**Not verified here.** No program page was run on Windows, and the ContextPlay repositories do not cover it.
-
-The Studio and CLI state Linux or macOS. Command blocks in this program use POSIX shell syntax and paths such as `.venv/bin/python`. On Windows, use a Linux or macOS machine for now. Windows Subsystem for Linux may work but was not tested.
 
 ## Next
 

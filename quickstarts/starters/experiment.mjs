@@ -34,4 +34,5 @@ console.log(full.candidate.calls.map(call => call.step));
 
 // Did the writer receive the same request in both scopes?
 const writer = full.candidate.calls.find(call => call.step === "writer");
-console.log("same writer request:", digest(single.candidate.calls[0].request) === digest(writer.request));
+const same = digest(single.candidate.calls[0].request) === digest(writer.request);
+console.log("same writer request:", same);

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the example gallery: gallery/catalog.yaml, gallery/README.md and gallery/fixtures.md.
+# Verify the offline example files: gallery/catalog.yaml, gallery/offline-files.md and gallery/fixtures.md.
 #
 # Always: parse the catalog, check every listed path, rating and quoted source against the
 # local checkouts, then run each entry that needs no framework. Framework tracks and chain
@@ -67,7 +67,7 @@ done
 cp -r "$examples" "$work/examples"
 rm -rf "$work/examples/.git"
 
-# 2. An SDK-only environment (install path A). Network is used here only.
+# 2. An SDK-only environment (setup A). Network is used here only.
 sdk_env() {
   local target=$1
   shift
@@ -101,7 +101,7 @@ tutorials, examples, core, plan = (Path(arg) for arg in sys.argv[1:5])
 roots = {"contextplay-tutorials": tutorials, "contextplay-examples": examples, "contextplay": core}
 catalog_path = tutorials / "gallery/catalog.yaml"
 catalog = yaml.safe_load(catalog_path.read_text(encoding="utf-8"))
-readme = (tutorials / "gallery/README.md").read_text(encoding="utf-8")
+offline_files = (tutorials / "gallery/offline-files.md").read_text(encoding="utf-8")
 fixtures_page = (tutorials / "gallery/fixtures.md").read_text(encoding="utf-8")
 entries = catalog["entries"]
 TRACKS = ("python", "langgraph", "langchain", "deepagents", "adk", "crewai")
@@ -174,8 +174,8 @@ for e in entries:
     if not source.is_file() or e["source"]["quote"] not in source.read_text(encoding="utf-8"):
         problems.append(f"quote not found in {e['source']['path']}")
     url = ("../" if e["repo"] == "contextplay-tutorials" else catalog["repositories"][e["repo"]]["github"]) + e["path"]
-    if f"]({url})" not in readme:
-        problems.append("no link in gallery/README.md")
+    if f"]({url})" not in offline_files:
+        problems.append("no link in gallery/offline-files.md")
     replay = e.get("replay")
     if replay:
         if not (root / replay["profile"]).is_file():
@@ -213,7 +213,7 @@ if [ ! -s "$work/entries.tsv" ]; then
   exit 1
 fi
 
-# 4. Run what the gallery page shows: one standalone file from the examples root.
+# 4. Run what gallery/offline-files.md shows: one standalone file from the examples root.
 run_to "$work/run-now.log" "$work/examples" python3 -I python/standalone/team.py
 expect "gallery Run one now: python3 -I python/standalone/team.py" "P-104 | DISPATCH TO Dock 7" "$work/run-now.log"
 
@@ -236,6 +236,28 @@ framework_python() {
   fi
   py=${!cache}
 }
+
+# The lines under "Set up" on gallery/offline-files.md, and the Plain Python variant below them.
+observe_line() {
+  local track=$1 name=$2 answer=$3 counts=$4
+  shift 4
+  framework_python "$track"
+  if [ "$py" = failed ]; then
+    fail "$name (could not install $track/standalone/requirements.txt, see $work/env-$track.log)"
+    return 0
+  fi
+  run_to "$work/observe-$track.log" "$work/examples" "$py" scripts/observe.py "$@"
+  expect "$name: answer" "$answer" "$work/observe-$track.log"
+  expect "$name: counts" "$counts" "$work/observe-$track.log"
+}
+observe_line python "observe.py with python/standalone/observe.yaml" "FRAGILE | Glass Laboratory Jars" \
+  "ContextPlay python · complete · " --config python/standalone/observe.yaml python python/standalone/chain.py
+if [ "$frameworks" = 1 ]; then
+  observe_line langgraph "observe.py langgraph" "Open the survey gate at 06:40." \
+    "ContextPlay langgraph · complete · graph=1, model=2 · dropped=0 · run " langgraph langgraph/standalone/chain.py
+else
+  list "observe.py langgraph (set CONTEXTPLAY_VERIFY_FRAMEWORKS=1 to run)"
+fi
 
 planner=${CONTEXTPLAY_PLANNER_EXECUTABLE:-}
 planner_ready() {
@@ -261,11 +283,12 @@ if command -v node >/dev/null 2>&1 && command -v npm >/dev/null 2>&1 && [ -f "$c
   node_ready=1
 fi
 
-java_major=0
-# The macOS java stub exits non-zero without a JDK.
-if command -v java >/dev/null 2>&1 && java -version >/dev/null 2>&1; then
-  java_major=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)
-  java_major=${java_major:-0}
+java_ready=0
+# The macOS java stub prints no version.
+java_major=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1 || true)
+if [ "${java_major:-0}" -ge 25 ] && javac -d "$work/java-client" \
+  "$core/sdk/jvm-client/src/main/java/ai/contextplay/ObservationRecorder.java" >"$work/javac.log" 2>&1; then
+  java_ready=1
 fi
 
 # 6. Run each catalog entry, or list why it is left to another check.
@@ -323,7 +346,7 @@ while IFS=$'\x1f' read -r -u 3 id set verify repo path track lesson expected als
           expect "$id: push.py gap" "\"$gap\"" "$log.gap"
           ;;
       esac
-      # Chain replay in both scopes from the scratch examples copy (install path B+).
+      # Chain replay in both scopes from the scratch examples copy (setup B+).
       if [ -n "$candidate" ]; then
         if [ "$frameworks" != 1 ]; then
           list "$id replay (set CONTEXTPLAY_VERIFY_FRAMEWORKS=1 to run)"
@@ -367,10 +390,15 @@ while IFS=$'\x1f' read -r -u 3 id set verify repo path track lesson expected als
       fi
       ;;
     java)
-      if [ "$java_major" -lt 25 ]; then
-        skip "$id (needs JDK 25, found ${java_major})"
+      if [ "$java_ready" != 1 ]; then
+        skip "$id (needs JDK 25+ and a core checkout)"
+        continue
+      fi
+      run_to "$log" "$work" java -cp "$work/java-client" "$examples/$path" "$lesson"
+      if [ "$set" = streaming ]; then
+        expect "$id: java $path $lesson" "\"status\":\"$expected\"" "$log"
       else
-        list "$id (Java commands are checked by verify/wp4.sh)"
+        expect "$id: java $path $lesson" "\"answer\":\"$expected\"" "$log"
       fi
       ;;
     none)

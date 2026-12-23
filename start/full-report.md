@@ -81,7 +81,7 @@ Look at the candidate arm. Every arm has the same five fields.
 
 The two `revision` values differ because the candidate wording contains your edit. You compare digests to check that two values are the same without reading them.
 
-The baseline `revision` is the digest of the release. It is the value `tutorial.py` prints as `release` in [Read the report](read-the-report.md#the-four-fields). The candidate `revision` is the digest of the release with your edit applied. The release itself stays fixed.
+The baseline `revision` is the digest of the release. The candidate `revision` is the digest of the release with your edit applied. The release itself stays fixed.
 
 Each entry in `calls` describes one model call.
 
@@ -132,7 +132,7 @@ The first four lines are the baseline arm and the last four are the candidate ar
 - `calls` lists what ran, and `request` shows what each call received.
 - Equal digests mean equal values.
 
-**Limit.** The model here is a stand-in function. This page proves that the edit reached the call and changed the request. It says nothing about how a real model would answer. You also supplied every input yourself. Replaying a call from a real app needs approved inputs, which later stages cover.
+**Limit.** The model here is a stand-in function. This page proves that the edit reached the call and changed the request. It says nothing about how a real model would answer. You also wrote every input yourself. [Play 2](../playbook/02-edit-one-call.md) replays a call that an app made.
 
 ## Next
 

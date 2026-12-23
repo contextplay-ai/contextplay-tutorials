@@ -1,162 +1,117 @@
 # CrewAI quickstart
 
-**Beginner** · 20 minutes · Python 3.13 only, uv, Rust 1.89+ · offline
+**Beginner** · 5 minutes · Python 3.11 to 3.13, an Anthropic or OpenAI key · needs network
 
-A repair shop needs two Gasket kit GX-42 units, and a CrewAI writer task starts its note with `Dispatch note`. The shop wants `Priority dispatch` instead. Can you try that wording without editing the crew?
+A visitor asks your museum help desk, "When does Orbit open?" You want the answer to start with "Today:", so you try one more sentence in the instruction and read the old and the new answer side by side.
 
-Everything on this page runs on your machine with synthetic data. No server, account or model key. Installs use the network once.
+## 1. Set up
 
-## What you will see
-
-| Check | Expected result |
-| --- | --- |
-| Unchanged run | Dispatch note: Reserve two Gasket kit GX-42 units. |
-| Observed run | Same answer, plus `agent=2, graph=1, model=2, task=2` |
-| Baseline answer | Dispatch note: Reserve two Gasket kit GX-42 units. |
-| Candidate answer | Priority dispatch: Reserve two Gasket kit GX-42 units. |
-| Prompt scope steps | `writer` |
-| Workflow scope steps | `root`, `extract`, `writer` |
-
-## Before you begin
-
-You need Git, [uv](https://docs.astral.sh/uv/), CPython 3.13 and Rust 1.89 or newer. The [version table](../start/before-you-begin.md#versions) says why each is needed. The CrewAI examples accept Python 3.13 only. CrewAI gets its own environment, apart from Google ADK. See [ADK and CrewAI conflict](../reference/troubleshooting.md#adk-and-crewai-conflict).
-
-Clone the examples repository, or `cd` into the clone from another quickstart.
+In the directory where you keep your projects, run these lines with your own key in the last one.
 
 ```sh
-git clone https://github.com/contextplay-ai/contextplay-examples.git
-cd contextplay-examples
-```
-
-From the repository root, create an environment with the pinned CrewAI packages and the ContextPlay SDK from PyPI. The requirements file pins `crewai==1.15.52`.
-
-```sh
-uv venv --python 3.13 .venv-crewai
-uv pip install --python .venv-crewai/bin/python -r crewai/standalone/requirements.txt contextplay==0.1.0
-```
-
-Replay in step 3 needs the [planner](../reference/glossary.md#planner), a small Rust binary that checks each run against its [budget](../reference/glossary.md#budget). Install it once, in your home directory and outside any repository, then point `CONTEXTPLAY_PLANNER_EXECUTABLE` at it. Cargo compiles it from source: 10 to 15 seconds on a four-core test machine, plus the download. If another quickstart or the playbook installed it, run only the `export` line. Keep this shell open for the rest of the page.
-
-```sh
-cargo install --locked contextplay-plan --version 0.1.0 --root "$HOME/.contextplay-plan"
-export CONTEXTPLAY_PLANNER_EXECUTABLE="$HOME/.contextplay-plan/bin/contextplay-plan"
-```
-
-## 1. Run it unchanged
-
-The scripts and the replay launcher already switch off CrewAI telemetry and tracing. Set the same variables as the examples CI, in the shell that holds the planner variable.
-
-```sh
-export CREWAI_DISABLE_TELEMETRY=true
+mkdir museum-crewai
+cd museum-crewai
+python3 -m venv .venv
+.venv/bin/python -m pip install contextplay==0.1.0 "crewai[anthropic]==1.15.52"
 export CREWAI_TRACING_ENABLED=false
-export OTEL_SDK_DISABLED=true
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-In the [chain](https://github.com/contextplay-ai/contextplay-examples/blob/main/crewai/standalone/chain.py), an extraction task calls `extract` and task context carries its reservation to a writer task, which calls `write`. The script does not import ContextPlay. Run it from the repository root.
+For OpenAI, replace the last line with `export OPENAI_API_KEY="paste-your-key-here"` and `export MODEL="openai/gpt-6.3-astra"`. [Choose a model and set up your key](https://contextplay-ai.github.io/contextplay/docs/handbook/example-real-models.html) covers other models, cost and data retention.
+
+## 2. Save this as `simple_prompt.py`
+
+```python
+import logging
+import os
+from typing import Any
+
+from crewai import LLM, Agent, BaseLLM, Crew, Task
+
+from contextplay import Edit, Experiment
+
+logging.getLogger("crewai").setLevel(logging.ERROR)  # hide its notes about token counting
+# GPT-6 needs OpenAI's Responses API for tools. Claude ignores this setting.
+llm = LLM(model=os.environ.get("MODEL", "anthropic/claude-opus-5-6"), api="responses")
+
+INSTRUCTION = "Orbit opens at 10:30 in Hall B. Reply in one sentence."
+RELEASE = {"reply": {"instruction": INSTRUCTION}}
+
+
+def render(step, recipe, inputs):
+    system, *turns = inputs["messages"]
+    system["content"] += "\n\n" + recipe["instruction"]
+    return {"messages": [system, *turns], "tools": inputs["tools"]}
+
+
+def infer(step, request):
+    return llm.call(request["messages"], tools=request["tools"])
+
+
+class ThroughContextPlay(BaseLLM):
+    """The model that CrewAI sees. It hands every call to ContextPlay."""
+
+    step: str
+    invoke: Any
+    context_window_size: int = 200_000  # without it CrewAI assumes 4096 and cuts long tool results
+
+    def supports_function_calling(self):  # without it CrewAI describes tools in the prompt text
+        return True
+
+    def call(self, messages, tools=None, **_):
+        return self.invoke(self.step, {"messages": messages, "tools": tools})
+
+
+def workflow(question, invoke):
+    desk = Agent(
+        role="Museum help desk",
+        goal="Answer the visitor's question",
+        backstory="You work at the front desk.",
+        llm=ThroughContextPlay(model=llm.model, step="reply", invoke=invoke),
+    )
+    task = Task(description=question, expected_output="A reply to the visitor", agent=desk)
+    return Crew(agents=[desk], tasks=[task]).kickoff().raw
+
+
+experiment = Experiment(RELEASE, render, infer, workflow)
+first = experiment.run("workflow", entry="When does Orbit open?")["candidate"]
+print("app       ", first["result"])
+
+edit = Edit("reply", "instruction", INSTRUCTION + " Start with 'Today:'.")
+saved = first["calls"][0]
+for arm, run in experiment.run("prompt", edit, snapshot=saved, compare=True).items():
+    print(f"{arm:10} {run['result']}")
+```
+
+`RELEASE` holds the text you may edit. `render` adds it to CrewAI's system message and `infer` sends the request. `ThroughContextPlay` is the model your agent sees: it hands every call to `invoke`, so ContextPlay can save it. A single run is always named `candidate`, even without an edit.
+
+## 3. Run it
+
+Use the same folder and terminal. One run makes three short model calls, billed to your key.
 
 ```sh
-.venv-crewai/bin/python crewai/standalone/chain.py
+.venv/bin/python simple_prompt.py
 ```
 
 ```text
-Dispatch note: Reserve two Gasket kit GX-42 units.
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Today: Orbit opens at 10:30 in Hall B.
 ```
 
-The `Using an approximate input token count` log lines are expected. The offline model reports no token counts. The track's [team.py](https://github.com/contextplay-ai/contextplay-examples/blob/main/crewai/standalone/team.py) adds a researcher with a tool call. The [gallery](../gallery/README.md#standalone-scripts-team) lists its expected output.
+These lines come from a scripted test model, so your wording will differ. **Check** that only `candidate` starts with `Today:`.
 
-## 2. Observe the same file
-
-[Observation](../reference/glossary.md#observation) records metadata about calls: which calls ran and how often. It never records prompt text, tool results or answers. The `crewai` profile in [observe.yaml](https://github.com/contextplay-ai/contextplay-examples/blob/main/scripts/observe.yaml) already knows where CrewAI enters a workflow and a model.
-
-```sh
-.venv-crewai/bin/python scripts/observe.py crewai crewai/standalone/chain.py
-```
-
-```text
-Dispatch note: Reserve two Gasket kit GX-42 units.
-ContextPlay crewai · complete · agent=2, graph=1, model=2, task=2 · dropped=0 · run <run id>
-```
-
-The answer is identical. The summary counts one crew, two tasks, two agents and two model calls. Observation alone never enables replay.
-
-## 3. Change the context for one call
-
-[Replay](../reference/glossary.md#replay) runs the chain again with an [edit](../reference/glossary.md#edit) applied. An edit changes one field of one [binding](../reference/glossary.md#binding), the named place where one call reads its context. Here the binding is `crewai/writer`. The [writer](../reference/glossary.md#writer) is the `write` call, and the field is its instruction.
-
-Run [prompt scope](../reference/glossary.md#prompt-scope). Only the writer runs, with `Reserve two Gasket kit GX-42 units.` as its saved input. `--compare` runs the [baseline](../reference/glossary.md#baseline) beside the [candidate](../reference/glossary.md#candidate), each in its own process.
-
-```sh
-.venv-crewai/bin/python scripts/replay.py crewai prompt --compare
-```
-
-The report is JSON. These are the lines that matter.
-
-```text
-"scope": "prompt",
-"result": "Dispatch note: Reserve two Gasket kit GX-42 units.",
-"result": "Priority dispatch: Reserve two Gasket kit GX-42 units.",
-"inferences": 1,
-```
-
-The edit lives in [replay.yaml](https://github.com/contextplay-ai/contextplay-examples/blob/main/crewai/standalone/replay.yaml) beside the script, as `base` and `draft`. `chain.py` is unchanged.
-
-## 4. Run the full workflow
-
-[Workflow scope](../reference/glossary.md#workflow-scope) starts at the entry `Gasket kit GX-42: 2` and runs the real CrewAI code, so the extraction task runs before the edited writer.
-
-```sh
-.venv-crewai/bin/python scripts/replay.py crewai workflow --compare
-```
-
-```text
-"scope": "workflow",
-"result": "Dispatch note: Reserve two Gasket kit GX-42 units.",
-"result": "Priority dispatch: Reserve two Gasket kit GX-42 units.",
-"inferences": 2,
-```
+**If it does not match.** `ANTHROPIC_API_KEY is required for model` means the key is not set in this terminal: run the `export` lines again. If the message asks for `OPENAI_API_KEY` and you use Claude, `MODEL` is left over from another framework: run `unset MODEL`. `No matching distribution found` means that `python3` is older than 3.11 or newer than 3.13. Install [Python 3.13](https://www.python.org/downloads/), delete the `.venv` folder and run the set-up lines again from `python3 -m venv .venv`, with `python3.13` in place of `python3`.
 
 ## What you just saw
 
-| Scope | Input | Steps per arm | Inferences per arm |
-| --- | --- | --- | ---: |
-| Prompt | `Reserve two Gasket kit GX-42 units.` | writer | 1 |
-| Workflow | `Gasket kit GX-42: 2` | root → extract → writer | 2 |
+Each line is one model call. `app` is the crew's own run. Then ContextPlay asked the model the saved question twice more, without running the crew again: once with the instruction you have today, the [`baseline`](../reference/glossary.md#baseline), and once with your [edit](../reference/glossary.md#edit), the [`candidate`](../reference/glossary.md#candidate). Repeating one saved call like this is called [prompt scope](../reference/glossary.md#prompt-scope).
 
-Each [arm](../reference/glossary.md#arm) lists the [steps](../reference/glossary.md#step) it ran in its [trace](../reference/glossary.md#trace). [`root`](../reference/glossary.md#root) is the script's entry function, `run`, which builds the crew and calls `kickoff`; it is not a model call. `extract` and `writer` are the two model calls, and `writer` is the name the report gives the `write` function. [Inferences](../reference/glossary.md#inference) count model calls only, so `root` adds none.
+The instruction is the only difference between the last two requests. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `Edit`. ContextPlay never changes your file.
 
-Each arm also reports a `writer_request_sha256` [digest](../reference/glossary.md#digest). The candidate values match between the two reports, so the writer received the same request in both scopes. That says nothing about model quality. The [report guide](../start/read-the-report.md#field-names-by-tool) maps this field to the names other tools use.
-
-## Add this to your own app
-
-To observe an existing CrewAI app without editing it, run it through `scripts/observe.py crewai`, as in step 2.
-
-To mark calls in code, add the hook. The CrewAI hook is the scoped `Listener` from `contextplay.integrations.crewai`. Create it with an `Observer`, a run ID and the crew, tasks, agents and model, then call `crew.kickoff` inside `with listen(listener):`. Events are recorded only inside that block. [crewai/prompt.py](https://github.com/contextplay-ai/contextplay-examples/blob/main/crewai/prompt.py) shows it. Run it from the repository root.
-
-```sh
-.venv-crewai/bin/python crewai/prompt.py
-```
-
-```text
-Visitor information: Orbit opens at 10:30 in Hall B.
-ContextPlay events: graph, task, agent, model, model, agent, task, graph
-```
-
-The last line lists the kind of each recorded event. The token count, `HTTP Request` and `OpenAI API usage` lines before it are expected. The request goes to an in-process mock transport at `fixture.invalid`, so nothing leaves your machine.
-
-Replay of your own code needs the shape of `chain.py`: an entry function that builds the workflow around two synchronous top-level model functions, and a reviewed `replay.yaml` that names all three. Other shapes need explicit replay integration. The [replay guide](https://github.com/contextplay-ai/contextplay-examples/blob/main/replay-checkout.md) explains both.
-
-**Limit.** Run only reviewed, offline scripts. The launcher provides process separation, not an OS sandbox.
-
-## If something went wrong
-
-| Symptom | Likely cause | Fix |
-| --- | --- | --- |
-| `Experiment refused.` | `CONTEXTPLAY_PLANNER_EXECUTABLE` is unset in this shell, or the interpreter is not `.venv-crewai` | [Experiment refused](../reference/troubleshooting.md#experiment-refused) |
-| `No module named 'yaml'`, or `No package metadata was found for crewai` | The command used `python3` or another track's environment, not `.venv-crewai/bin/python` | [SDK not in this interpreter](../reference/troubleshooting.md#sdk-not-in-this-interpreter), [Package missing](../reference/troubleshooting.md#package-missing) |
-| The report has only a `candidate` arm | `--compare` was left off | [Only one answer](../reference/troubleshooting.md#only-one-answer) |
+**Limit.** A live model can word the same answer differently each time. Run the comparison a few times before you decide.
 
 ## Next
 
-- [Playbook](../playbook/README.md) turns these four steps into a procedure for a real change. Keep this clone and planner for it.
-- [Gallery](../gallery/README.md) lists every CrewAI example with its expected output.
-- [CrewAI lab](../labs/crewai.md) finds the research context the writer consumes. It needs a core checkout at the pinned revision.
+- [Five CrewAI examples, step by step](https://contextplay-ai.github.io/contextplay/docs/handbook/example-crewai.html). This was the first. The others add your documents, tools and a team of agents.
+- [Use ContextPlay in your own app](https://contextplay-ai.github.io/contextplay/docs/handbook/your-own-app.html)

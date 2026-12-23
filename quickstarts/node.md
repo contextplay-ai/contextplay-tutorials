@@ -1,102 +1,113 @@
 # Node.js quickstart
 
-**Beginner** · 10 minutes · Node.js 20+ · offline
+**Beginner** · 5 minutes · Node.js 20 or later, an Anthropic key · needs network
 
-A tide board writer prints **Open at 06:40**. You want it to say **Close at 06:40**. Can you try that wording on the writer alone, then with the extract step in front of it, without changing the functions?
+A visitor asks your museum help desk, "When does Orbit open?" You want the answer to start with "Today:", so you try one more sentence in the instruction and read the old and the new answer side by side.
 
-Everything on this page runs on your machine with synthetic data and a deterministic model. No server, account or model key. Only `npm install` uses the network.
+No key yet? [Try the edit in your browser](https://contextplay-ai.github.io/contextplay/docs/). There is nothing to install.
 
-Run: yes. Edit and replay locally: yes, with plain functions. Observe: not covered on this page. Framework adapters: none. The Node.js SDK has no LangGraph or LangChain adapter, so you pass your own functions.
+## 1. Set up
 
-## What you will see
-
-| Check | Expected result |
-| --- | --- |
-| Baseline and candidate, prompt scope | Open at 06:40 → Close at 06:40 |
-| Steps in prompt scope | [ 'writer' ] |
-| Baseline and candidate, workflow scope | Open at 06:40 → Close at 06:40 |
-| Steps in workflow scope | [ 'extract', 'writer' ] |
-| Digest check | same writer request: true |
-
-## Before you begin
-
-Use Node.js 20 or later. Check the [version table](../start/before-you-begin.md#versions) for the other pages. You do not need the core or examples repository for this page.
-
-## 1. Install the SDK
-
-Make a new empty directory next to your tutorials checkout and run these commands inside it. The copy command assumes the tutorials checkout is at `../contextplay-tutorials`; adjust that path if yours differs.
+In the directory where you keep your projects, run these lines with your own key in the last one.
 
 ```sh
-npm install contextplay@0.1.0
-cp ../contextplay-tutorials/quickstarts/starters/experiment.mjs .
+mkdir museum-node
+cd museum-node
+npm init -y
+npm install contextplay@0.1.0 @anthropic-ai/sdk@1.25.0
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-`npm install` adds one package, `contextplay`, with no dependencies of its own. The starter is the example from the [Node.js SDK README](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md) with comments, a workflow baseline and a digest check added. Keep the `.mjs` extension so Node.js loads it as an ES module.
+This page uses Claude. [Choose a model and set up your key](https://contextplay-ai.github.io/contextplay/docs/handbook/example-real-models.html) covers other models, cost and data retention.
 
-## 2. Read the plain-function experiment
+## 2. Save this as `ask.mjs`
 
-Open [experiment.mjs](starters/experiment.mjs). An `Experiment` takes four things.
+```js
+import { json } from "node:stream/consumers";
 
-| Argument | In the starter | What it is |
-| --- | --- | --- |
-| Release | `{ extract: { prefix: "" }, writer: { prefix: "Open at " } }` | The approved [context](../reference/glossary.md#context) for each step |
-| Render | `(step, recipe, input) => ({ prefix: recipe.prefix, input })` | Builds the request a step receives |
-| Infer | `(step, request) => request.prefix + request.input` | A deterministic stand-in for the model call |
-| Workflow | `invoke("writer", invoke("extract", entry))` | The order steps run in: extract, then writer |
+import Anthropic from "@anthropic-ai/sdk";
 
-The [edit](../reference/glossary.md#edit) changes one field of one step: `{ step: "writer", field: "prefix", value: "Close at " }`. In the Python pages the same idea is called a [binding](../reference/glossary.md#binding): the named place where one call reads its context. The [release](../reference/glossary.md#release) itself does not change.
+const client = new Anthropic();
+const request = await json(process.stdin);
+const reply = await client.messages.create({
+  model: process.env.MODEL ?? "claude-opus-5-6",
+  max_tokens: 16000,
+  ...request,
+});
+console.log(JSON.stringify(reply.content));
+```
 
-## 3. Change the context for one call
+It sends one request to Claude and prints the reply. ContextPlay calls your functions one after the other and refuses promises, so your app starts this script for each model call and waits for it.
 
-The first `experiment.run` uses [prompt scope](../reference/glossary.md#prompt-scope). It runs only the writer with a fixed input, `06:40`, and `compare: true` asks for both arms. Run the starter from the same directory.
+## 3. Save this as `simple-prompt.mjs`
+
+```js
+import { execFileSync } from "node:child_process";
+
+import { Experiment } from "contextplay";
+
+const INSTRUCTION =
+  "You run a museum help desk. Orbit opens at 10:30 in Hall B. Reply in one sentence.";
+const RELEASE = { reply: { instruction: INSTRUCTION } };
+
+function render(step, recipe, inputs) {
+  return { system: recipe.instruction, messages: [{ role: "user", content: inputs }] };
+}
+
+function infer(step, request) {
+  const input = JSON.stringify(request);
+  const reply = execFileSync(process.execPath, ["ask.mjs"], { input, encoding: "utf8" });
+  return JSON.parse(reply).find((block) => block.type === "text").text;
+}
+
+function workflow(question, invoke) {
+  return invoke("reply", question);
+}
+
+const experiment = new Experiment(RELEASE, render, infer, workflow);
+const question = "When does Orbit open?";
+const first = experiment.run("workflow", undefined, { entry: question }).candidate;
+console.log("app       ", first.result);
+
+const value = INSTRUCTION + " Start with 'Today:'.";
+const edit = { step: "reply", field: "instruction", value };
+const saved = first.calls[0];
+const arms = experiment.run("prompt", edit, { snapshot: saved, compare: true });
+for (const [arm, run] of Object.entries(arms)) {
+  console.log(arm.padEnd(10), run.result);
+}
+```
+
+`RELEASE` holds the text you may edit. `render` builds a request from it and `infer` hands the request to `ask.mjs`. In `workflow`, `invoke` stands where the model call would be, so ContextPlay can save that call. A single run is always named `candidate`, even without an edit.
+
+## 4. Run it
+
+Use the same folder and terminal. One run makes three short model calls, billed to your key.
 
 ```sh
-node experiment.mjs
+node simple-prompt.mjs
 ```
 
 ```text
-Open at 06:40 → Close at 06:40
-[ 'writer' ]
-Open at 06:40 → Close at 06:40
-[ 'extract', 'writer' ]
-same writer request: true
+app        Orbit opens at 10:30 in Hall B.
+baseline   Orbit opens at 10:30 in Hall B.
+candidate  Today: Orbit opens at 10:30 in Hall B.
 ```
 
-The first line is the [baseline](../reference/glossary.md#baseline) result, then the [candidate](../reference/glossary.md#candidate) result. The second line lists the steps the candidate called: only `writer`. Extract did not run.
+These lines come from a scripted test model, so your wording will differ. **Check** that only `candidate` starts with `Today:`.
 
-## 4. Run the full workflow
-
-The second `experiment.run` uses [workflow scope](../reference/glossary.md#workflow-scope). It starts at the workflow entry with `06:40`, so extract runs first and passes its result to the writer. Lines three and four show both arms and both steps. There is no `root` step here: the workflow function is not recorded as a call.
+**If it does not match.** `Could not resolve authentication method` means the key is not set in this terminal: run the `export` line again. `Cannot find package 'contextplay'` means the packages are not in this folder. See [Node cannot find contextplay](../reference/troubleshooting.md#node-cannot-find-contextplay).
 
 ## What you just saw
 
-| Scope | Steps per arm | Inferences per arm | Arms returned |
-| --- | --- | ---: | --- |
-| Prompt | writer | 1 | baseline, candidate |
-| Workflow | extract → writer | 2 | baseline, candidate |
+Each line is one model call. `app` is your app's own run. Then ContextPlay asked the model the saved question twice more, without running the app again: once with the instruction you have today, the [`baseline`](../reference/glossary.md#baseline), and once with your [edit](../reference/glossary.md#edit), the [`candidate`](../reference/glossary.md#candidate). Repeating one saved call like this is called [prompt scope](../reference/glossary.md#prompt-scope).
 
-An [inference](../reference/glossary.md#inference) is one model call, here one call to the `infer` function. The last line compares the [digest](../reference/glossary.md#digest) of the writer's request in the two candidate arms. Extract passes `06:40` through unchanged, so the writer received the same request in both scopes. Each arm also carries `revision`, the digest of the context it used, so baseline and candidate differ there.
+The instruction is the only difference between the last two requests. To keep the edit, copy the new sentence into `INSTRUCTION` and put your next idea in `value`. ContextPlay never changes your file.
 
-**Limit.** A matching digest shows the writer received the same request. It says nothing about model quality.
-
-## Add this to your own app
-
-Wrap your own functions the same way: a release object keyed by step, a `render` function, an `infer` function that calls your model, and a `workflow` function that calls `invoke` for each step. Keep side effects such as sending messages staged while you compare candidates. Copy [experiment.mjs](starters/experiment.mjs) as the starting point and read the [Node.js SDK README](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md) for TypeScript setup.
-
-**Limit.** `render`, `infer` and `workflow` must be synchronous. The SDK rejects asynchronous callbacks: an `async` `infer` fails with `infer must be a synchronous callback`. Most Node.js model clients are asynchronous, so this page fits a recorded or deterministic stand-in, not a live client call.
-
-## If something went wrong
-
-| Symptom | Cause and fix |
-| --- | --- |
-| `Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'contextplay'` | The script is not in the directory where you ran `npm install`. See [Node cannot find contextplay](../reference/troubleshooting.md#node-cannot-find-contextplay). |
-| `unknown step or field` | The edit names a step or field that is not in the release. Check the spelling of `step` and `field`. |
-| `prompt invocation inputs required` | A prompt-scope run needs `snapshot: { step, inputs }`. Workflow scope needs `entry` instead. |
-
-On Windows, see [Windows](../reference/troubleshooting.md#windows).
+**Limit.** A live model can word the same answer differently each time. Run the comparison a few times before you decide.
 
 ## Next
 
-- [Playbook](../playbook/README.md) for a repeatable procedure on a real change.
-- [Example gallery](../gallery/README.md) for the Node.js row and the streaming examples.
-- [Pick another framework](README.md).
+- [Five Node.js examples, step by step](https://contextplay-ai.github.io/contextplay/docs/handbook/example-node.html). This was the first. The others add your documents, tools and a team of agents.
+- [Use ContextPlay in your own app](https://contextplay-ai.github.io/contextplay/docs/handbook/your-own-app.html)
+- [Node.js SDK README](https://github.com/contextplay-ai/contextplay/blob/main/sdk/typescript/README.md) covers TypeScript.

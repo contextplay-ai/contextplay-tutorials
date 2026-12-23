@@ -1,104 +1,125 @@
 # Java quickstart
 
-**Advanced** · 20 minutes · JDK 25+, Git, uv, Python 3.13, `gofmt` · offline
+**Beginner** · 10 minutes · JDK 25 or later, Git, an Anthropic key · needs network
 
-A visitor asks when Orbit opens. A researcher looks up the catalog, a writer answers **Today: Orbit opens at 10:30 in Hall B.** Which Java callbacks ran, and what did ContextPlay record about them?
+Your museum's help desk is written in Java and asks Claude a question for every visitor. You want a record of each call: what ran, how long it took and how it ended. Visitors' questions and Claude's answers must stay out of it.
 
-Everything on this page runs on your machine with synthetic data and a deterministic stand-in for the model. No server, account or model key. Only installs use the network.
+Recording calls without their text is called [observation](../reference/glossary.md#observation).
 
-Observe: yes. Edit and replay locally: no. The JVM client is an observation recorder and a remote client for a ContextPlay service. It cannot run a prompt-scope or workflow-scope edit on your machine. Step 4 says where editing happens instead.
+**Limit.** The Java client observes. It cannot change an instruction and compare the two answers. The [Plain Python](python.md) and [Node.js](node.md) quickstarts do that.
 
-**Not verified here.** No command on this page was run end to end, because the authors' test machine has JDK 21 and the build needs JDK 25; the commands and expected values come from the [JVM museum README](https://github.com/contextplay-ai/contextplay-examples/blob/main/jvm/README.md).
+## 1. Set up
 
-## What you will see
-
-| Check | Expected result |
-| --- | --- |
-| Answer, every lesson | Today: Orbit opens at 10:30 in Hall B. |
-| `prompt` lesson | `catalog_reads` 0, `messages_staged` 0 |
-| `team` lesson | `catalog_reads` 1, `messages_staged` 1 |
-
-## Before you begin
-
-There is no published JAR. You build it from a core checkout.
-
-| Tool | Why |
-| --- | --- |
-| JDK 25 or newer, `java` and `javac` from the same JDK | The client compiles with `--release 25` |
-| Git | Clone core with its examples |
-| uv and Python 3.13 | The locked environment runs the JAR build script |
-| `gofmt` from Go 1.22 or newer | The build first checks the generated client sources |
-
-The [version table](../start/before-you-begin.md#versions) lists every tool in one place. Run these from the directory that should hold the clone.
+The Java client is not published as a package, so you clone the ContextPlay repository next to your project. In the directory where you keep your projects, run these lines with your own key in the last one.
 
 ```sh
-git clone --recurse-submodules https://github.com/contextplay-ai/contextplay.git
-cd contextplay
-uv sync --locked --python 3.13
+git clone --depth 1 https://github.com/contextplay-ai/contextplay.git
+mkdir museum-java
+cd museum-java
+javac -d client ../contextplay/sdk/jvm-client/src/main/java/ai/contextplay/ObservationRecorder.java
+export ANTHROPIC_API_KEY="paste-your-key-here"
 ```
 
-## 1. Run it unchanged
+The `javac` line compiles the one class you need into a folder named `client`. It prints nothing when it works. If it prints `ScopedValue is a preview API and is disabled by default` or `cannot find symbol`, your JDK is older than 25: install a newer one from [jdk.java.net](https://jdk.java.net/). [Choose a model and set up your key](https://contextplay-ai.github.io/contextplay/docs/handbook/example-real-models.html) covers other models, cost and data retention.
 
-From the `contextplay` directory, build the JAR into `tmp/client-demo`, then run the `team` lesson. A researcher looks up the catalog and a writer answers. Here **Today:** is part of the writer's normal answer, not an edit.
+## 2. Save this as `Museum.java`
+
+```java
+// One Claude call in an observed method. Prints the answer, then what ContextPlay recorded.
+
+import ai.contextplay.ObservationRecorder;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+class Museum {
+    static final String API = System.getenv()
+            .getOrDefault("ANTHROPIC_BASE_URL", "https://api.anthropic.com");
+    static final String REQUEST = """
+        {
+          "model": "claude-opus-5-6",
+          "max_tokens": 16000,
+          "system": "You run a museum help desk. Orbit opens at 10:30 in Hall B.",
+          "messages": [{"role": "user", "content": "When does Orbit open? Reply in one sentence."}]
+        }
+        """;
+    // The JDK has no JSON parser. This pattern finds the answer. In an app, use a JSON library.
+    static final Pattern TEXT = Pattern.compile("\"text\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
+
+    static String askClaude() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(API + "/v1/messages"))
+                .header("content-type", "application/json")
+                .header("anthropic-version", "2026-10-21")
+                .header("x-api-key", System.getenv("ANTHROPIC_API_KEY"))
+                .POST(HttpRequest.BodyPublishers.ofString(REQUEST))
+                .build();
+        HttpResponse<String> reply = HttpClient.newHttpClient()
+                .send(request, HttpResponse.BodyHandlers.ofString());
+        if (reply.statusCode() != 200) {
+            throw new IOException(reply.body());
+        }
+        var text = TEXT.matcher(reply.body());
+        return text.find() ? text.group(1) : reply.body();
+    }
+
+    public static void main(String[] args) {
+        var recorder = new ObservationRecorder("museum-" + UUID.randomUUID());
+        try {
+            String answer = recorder.where(
+                    () -> ObservationRecorder.model("answer", () -> askClaude()));
+            System.out.println(answer);
+        } catch (Exception error) {
+            System.out.println("The call failed: " + error);
+        }
+        String events = new String(recorder.snapshot().orElseThrow());
+        System.out.println(events.replace(",\"", ",\n \""));
+    }
+}
+```
+
+`askClaude` sends one HTTP request with the client that comes with the JDK, so there is nothing else to install. In `main`, `new ObservationRecorder` starts a recorder for one run, and `recorder.where` runs your code with it switched on. `ObservationRecorder.model` calls your method once, hands back its answer and records the call under the label `answer`. `snapshot` returns the record as JSON.
+
+## 3. Run it
+
+Use the same folder and terminal. One run makes one short model call, billed to your key.
 
 ```sh
-.venv/bin/python scripts/package-clients.py --output tmp/client-demo
-java -cp tmp/client-demo/contextplay-jvm.jar examples/jvm/Museum.java team
+java -cp client Museum.java
 ```
 
-The program prints one JSON object with `lesson`, `answer`, `catalog_reads`, `messages_staged` and `events`. Replace `team` with `prompt`, `chain` or `tools` to run the other lessons.
+```text
+Orbit opens at 10:30 in Hall B.
+{"events":[{"format":1,
+ "id":"06d091da-c1fb-4fa8-ae19-b920f8be79db-2",
+ "run_id":"museum-59959dca-0a74-4d76-80a9-d7867e5c6cda",
+ "invocation_id":"06d091da-c1fb-4fa8-ae19-b920f8be79db-1",
+ "attempt":0,
+ "framework":"jvm",
+ "kind":"model",
+ "boundary":"framework_hook",
+ "fidelity":"metadata",
+ "path":["answer"],
+ "status":"complete",
+ "duration_ms":155}]}
+```
 
-## 2. Observe the same file
+The answer comes from a scripted test model, so your wording, IDs and times will differ. **Check** that `status` is `complete`, and that the event holds neither the question nor the answer.
 
-The example records [observation](../reference/glossary.md#observation) on every run, so there is no separate observe command. Read the `events` array from the run in step 1.
-
-The researcher looks up the catalog once. The writer keeps one [staged message](../reference/glossary.md#staged-message) in memory. Nothing is sent.
-
-## 3. What observation gives you
-
-Inside `ObservationRecorder.where`, the `graph`, `agent`, `tool` and `model` wrappers and `providerAttempt` record terminal metadata for each callback: kind, path, status, elapsed time, and invocation and parent identity.
-
-Prompts, results, provider responses and exception text stay in the application. Observed events are not eligible as replay evidence: replay needs approved inputs and a way to reconstruct the call. The `snapshot` stays in memory and nothing is uploaded.
-
-## 4. Where editing happens
-
-To change the context of one call and compare a [baseline](../reference/glossary.md#baseline) with a [candidate](../reference/glossary.md#candidate), use one of these.
-
-| Route | Runs where | Page |
-| --- | --- | --- |
-| Python SDK | Your machine | [Plain Python quickstart](python.md) |
-| Node.js SDK | Your machine | [Node.js quickstart](node.md) |
-| Registered workflow on a ContextPlay service | The service, called from Java with `planWorkflow`, then `runWorkflow` | [Go and JVM project clients](https://contextplay-ai.github.io/contextplay/docs/handbook/remote-clients.html) |
-
-The service route needs a running service, a project and a bearer with the right permissions. This program does not cover it.
+**If it does not match.** `NullPointerException: value` means the key is not set in this terminal: run the `export` line again.
 
 ## What you just saw
 
-| Lesson | Model callbacks | Catalog reads | Messages staged |
-| --- | --- | ---: | ---: |
-| `prompt` | answer | 0 | 0 |
-| `chain` | research, answer | 0 | 0 |
-| `tools` | answer | 1 | 0 |
-| `team` | research, answer under separate agents | 1 | 1 |
+The program prints Claude's answer, then one event for the call. `kind` and `path` say what ran: a model call with the label `answer`. `status` says how it ended, and `duration_ms` how long it took. When a run makes several calls, their events share one `run_id`.
 
-Every lesson gives the same answer. No lesson produces a request digest.
+The event stays in your program: `snapshot` sends nothing anywhere.
 
-## Add this to your own app
-
-Create one `ObservationRecorder` per run. Call `where` around the code that opts in, wrap callbacks with `ObservationRecorder.agent`, `tool` and `model`, and wrap each real provider request with `providerAttempt`. Pass static labels, never request text. Copy the pattern from [Museum.java](https://github.com/contextplay-ai/contextplay-examples/blob/main/jvm/Museum.java) and read [Application observation](https://github.com/contextplay-ai/contextplay/blob/main/sdk/jvm-client/README.md#application-observation).
-
-## If something went wrong
-
-| Symptom | Cause and fix |
-| --- | --- |
-| `error: release version 25 not supported` during the build | `javac` is older than JDK 25. The authors reproduced this message with JDK 21. See [Java version](../reference/troubleshooting.md#java-version). |
-| `.venv/bin/python: No such file or directory` from the shell | The locked environment is missing. Run `uv sync --locked --python 3.13` in `contextplay`. See [Wrong Python](../reference/troubleshooting.md#wrong-python). |
-| `Could not find or load main class examples.jvm.Museum.java` | Core was cloned without submodules, or you are not in `contextplay`. Clone again with `--recurse-submodules`. |
-
-On Windows, see [Windows](../reference/troubleshooting.md#windows).
+**Limit.** An event holds no text, so nobody can replay the call from it.
 
 ## Next
 
-- [Go quickstart](go.md) for the same lessons, run and checked by the authors.
-- [Plain Python quickstart](python.md) to edit and replay a call.
-- [Example gallery](../gallery/README.md) for the JVM stream lesson.
+- [Watch a call fail](https://contextplay-ai.github.io/contextplay/docs/handbook/example-java.html#5-watch-a-call-fail) goes on in the same folder. The page then covers tools, agents and retries.
+- [Go and JVM project clients](https://contextplay-ai.github.io/contextplay/docs/handbook/remote-clients.html) runs a workflow on a ContextPlay service from Java.

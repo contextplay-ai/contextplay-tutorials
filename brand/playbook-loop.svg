@@ -2,15 +2,14 @@
 <title id="title">The playbook loop</title>
 <desc id="desc">Find the call that owns the wording, edit that one call, run the full workflow, then decide. Revise sends a new draft back to the edit step. Keep or drop ends in a written decision record. The Studio, play 6, runs the same loop in a browser.</desc>
 <rect width="800" height="344" rx="16" fill="#faf9f6"/>
-<g font-family="monospace" font-size="14" fill="#5137a4" letter-spacing="1"><text x="26" y="36">01 / FIND</text><text x="220" y="36">02 / EDIT</text><text x="414" y="36">03 / REPLAY</text><text x="608" y="36">04 / DECIDE</text><text x="26" y="236">05 / STUDIO</text></g>
+<g font-family="monospace" font-size="14" fill="#5137a4" letter-spacing="1"><text x="26" y="36">PLAY 1</text><text x="220" y="36">PLAY 2</text><text x="414" y="36">PLAYS 3 AND 4</text><text x="608" y="36">PLAY 5</text><text x="26" y="236">PLAY 6</text></g>
 <path d="M192 88H210M386 88H404M580 88H598M660 124V172H303V134M730 124V236" fill="none" stroke="#5137a4" stroke-width="2"/>
 <path d="M170 124V246" fill="none" stroke="#5137a4" stroke-width="2" stroke-dasharray="6 6"/>
 <path fill="#5137a4" d="M220 88l-10-6v12zM414 88l-10-6v12zM608 88l-10-6v12zM303 124l-6 10h12zM730 246l-6-10h12z"/>
 <g fill="#f0eafb"><rect x="26" y="52" width="166" height="72" rx="9"/><rect x="414" y="52" width="166" height="72" rx="9"/><rect x="608" y="52" width="166" height="72" rx="9"/><rect x="560" y="246" width="214" height="56" rx="9"/><rect x="26" y="246" width="260" height="72" rx="9"/></g>
 <rect x="220" y="52" width="166" height="72" rx="9" fill="#5137a4"/>
 <g font-family="system-ui,sans-serif" font-size="18" fill="#252033" text-anchor="middle">
-<text x="109" y="84">Find the call</text><text x="497" y="84">Run the workflow</text><text x="691" y="84">Decide</text>
-<text x="667" y="280">Write the record</text><text x="156" y="278">Same loop, in a browser</text>
-<g font-size="17"><text x="109" y="108">Play 1</text><text x="497" y="108">Plays 3 and 4</text><text x="691" y="108">Play 5</text><text x="156" y="302">Play 6</text>
-<text x="482" y="162">Revise: new draft, replay again</text><text x="718" y="212" text-anchor="end">Keep or drop</text></g>
-<g fill="white"><text x="303" y="84">Edit one call</text><text x="303" y="108" font-size="17">Play 2</text></g></g></svg>
+<text x="109" y="94">Find the call</text><text x="497" y="94">Run the whole app</text><text x="691" y="94">Decide</text>
+<text x="667" y="280">Write the record</text><text x="156" y="288">Same loop, in a browser</text>
+<g font-size="17"><text x="482" y="162">Revise: change the edit, ask again</text><text x="718" y="212" text-anchor="end">Keep or drop</text></g>
+<g fill="white"><text x="303" y="94">Edit one call</text></g></g></svg>
