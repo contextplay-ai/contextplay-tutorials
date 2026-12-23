@@ -46,7 +46,7 @@ def anchors(path):
             for h in re.findall(r"^#{1,3} (.+)$", (root / path).read_text(), re.M)}
 need = {
     "reference/glossary.md": "arm baseline binding budget candidate context digest draft edit evidence handoff lesson observation planner profile prompt-scope release replay saved-input scope staged-message track workflow-scope",
-    "reference/troubleshooting.md": "experiment-refused no-module-named-examples no-module-named-pip init-needs-an-empty-directory port-8417-in-use package-version-mismatch runtime-mismatch package-missing only-one-answer yaml-validation-error planner-not-found wrong-python adk-and-crewai-conflict java-version node-cannot-find-contextplay windows",
+    "reference/troubleshooting.md": "no-key-in-this-terminal experiment-refused no-module-named-examples no-module-named-pip init-needs-an-empty-directory port-8417-in-use package-version-mismatch runtime-mismatch package-missing only-one-answer yaml-validation-error planner-not-found wrong-python adk-and-crewai-conflict java-version node-cannot-find-contextplay windows",
 }
 missing = [f"{p}#{a}" for p, names in need.items() for a in names.split() if a not in anchors(p)]
 for page in ["glossary", "troubleshooting", "faq", "what-next"]:
@@ -220,19 +220,16 @@ else
   expect "runtime-mismatch: fix, catalog read" '"catalog_reads": 1'
   expect "runtime-mismatch: fix, staged message" '"messages_staged": 1'
 
-  # 6. Java client build.
-  # The macOS java stub exits non-zero without a JDK.
-  if have java && have javac && java -version >/dev/null 2>&1; then
-    jv=$(java -version 2>&1 | grep -oE 'version "[0-9]+' | grep -oE '[0-9]+$' || echo 0)
-    if [ "$jv" -ge 25 ]; then
-      run .venv/bin/python scripts/package-clients.py --output tmp/client-demo
-      run java -cp tmp/client-demo/contextplay-jvm.jar examples/jvm/Museum.java team
-      expect "java-version: build and run with JDK $jv" "$ORBIT_TODAY"
-    else
-      run .venv/bin/python scripts/package-clients.py --output tmp/client-demo
-      expect "java-version: symptom with JDK $jv" "error: release version 25 not supported"
-      skp "java (needs JDK 25)"
-    fi
+  # 6. The Java client with an older JDK. --release 21 compiles as JDK 21 does.
+  # The macOS java stub prints no version.
+  jv=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1 || true)
+  recorder=sdk/jvm-client/src/main/java/ai/contextplay/ObservationRecorder.java
+  if [ "${jv:-0}" -ge 25 ]; then
+    run javac --release 21 -d tmp/old-client "$recorder"
+    expect "java-version: symptom" "error: ScopedValue is a preview API and is disabled by default."
+    run javac -d tmp/client "$recorder"
+    run java -cp tmp/client examples/jvm/Museum.java team
+    expect "java-version: compile and run with JDK $jv" "$ORBIT_TODAY"
   else
     skp "java (needs JDK 25)"
   fi

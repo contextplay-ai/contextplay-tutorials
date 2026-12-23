@@ -34,7 +34,7 @@ Add `--offline` to use only warm uv, Cargo and npm caches. Name scripts to run a
 - Use second person and the imperative. Short sentences, one idea each, present tense.
 - State what executed and what did not. Name the scope every time a result is shown.
 - Say what a check proves and what it does not prove.
-- Give the reassurance once per page, near the top: synthetic data, offline, no server, no model key.
+- Give the reassurance once per page, near the top: synthetic data, offline, no server, no model key. The quickstarts and plays 1 to 5 call a real model instead. They name the key in the metadata line, and say how many model calls a run makes and who pays before the run block.
 - Use questions as headings where they are the reader's real question.
 
 Do not write any of these, in prose or headings:
@@ -72,38 +72,35 @@ Use these terms exactly, define each on first use, and link it to its [glossary]
 - One H1 in sentence case. Numbered H2 for procedures. Nothing deeper than H3.
 - Leaf pages end with a "Next" section of two or three links.
 - Prose word limits, not counting code blocks, tables, HTML and URLs: 900 for quickstarts and plays, 600 for start pages other than the hub.
-- The nine quickstarts share the headings in [Quickstart template](#quickstart-template). Do not rename them.
+- The six Python quickstarts share the headings in [Quickstart template](#quickstart-template). Do not rename them.
 - Tables for choices and expected results. Right-align numeric columns. Use ` · ` in link rows and metadata.
 - Bold only for expected output strings in prose and UI labels. Code font for commands, files, fields and flags.
 - Allowed bold lead-ins: **Check**, **If it does not match**, **Limit**, and the unverified marker **Not verified here.**
 
 ## Quickstart template
 
-Every quickstart uses these headings in this order, so a reader who did one can skim another. This table is for authors. The reader hub shows only the five steps.
+The six Python quickstarts and the Node.js one use these headings in this order, so a reader who did one can skim another. Keep everything around the file to about 60 lines.
 
 | Order | Heading | What it gives the reader |
 | ---: | --- | --- |
-| 1 | `# <Framework> quickstart` | Metadata line and a one-sentence scene from the example story |
-| 2 | `## What you will see` | The exact strings to expect |
-| 3 | `## Before you begin` | Versions, the clone, one environment command block and, on the six Python pages, the planner install with its build time |
-| 4 | `## 1. Run it unchanged` | The example's own answer. The six Python pages run `chain.py`, the file they replay later, and give `team.py` one sentence with a gallery link |
-| 5 | `## 2. Observe the same file` | The same answer plus a summary of calls |
-| 6 | `## 3. Change the context for one call` | Baseline and candidate in prompt scope |
-| 7 | `## 4. Run the full workflow` | The same edit in workflow scope |
-| 8 | `## What you just saw` | Steps and inferences per arm, one paragraph on `root`, `extract` and `writer`, and the digest check |
-| 9 | `## Add this to your own app` | The one hook for the framework, run once with its output |
-| 10 | `## If something went wrong` | The three most likely failures |
-| 11 | `## Next` | The playbook first, then the gallery, then the matching lab, labelled as needing a core checkout. Node.js, Go and Java have no lab and link sibling quickstarts instead |
+| 1 | `# <Framework> quickstart` | Metadata line and a scene of one or two sentences |
+| 2 | `## 1. Set up` | One block: folder, `.venv`, pinned install and key. One line on the other provider |
+| 3 | `` ## 2. Save this as `simple_prompt.py` `` | The complete file in one block, then one paragraph on its parts |
+| 4 | `## 3. Run it` | The number of model calls, the command, its output, **Check** and **If it does not match** |
+| 5 | `## What you just saw` | Baseline, candidate and prompt scope, how to keep the edit, and **Limit** |
+| 6 | `## Next` | The framework's five examples in the handbook, then one more link |
 
-Node.js replaces steps 1 and 2 with the plain-function `Experiment`. Go and Java replace steps 3 and 4 with "What observation gives you" and "Where editing happens".
+The code is `step-by-step/<framework>/simple_prompt.py` of the examples repository, without its docstring. The output is what that file prints with the scripted test model there, and the page says so. Change the file first, then the page. `wp2.sh` and `wp3.sh` compare the two. Plays 1 to 5 work the same way with `step-by-step/playbook/`, and `wp6.sh` compares them.
+
+Node.js has two files to save, `ask.mjs` and `simple-prompt.mjs`, so its numbers run to 4. Go and Java use the same headings for `step-by-step/other-languages/<language>/`, which `wp4.sh` compares and runs. Their clients only observe, so **Limit** comes before the set-up and the page makes no edit.
 
 ## Command blocks
 
-- Fence languages: `sh` for commands, `text` for output, then `json`, `yaml`, `python` or `js`. Never an unlabeled fence.
+- Fence languages: `sh` for commands, `text` for output, then `json`, `yaml`, `python`, `js`, `go` or `java`. Never an unlabeled fence.
 - No `$` prompt. One command per line. Comments on their own line.
 - Say which directory to run from in the sentence before the block.
 - Use explicit interpreter paths such as `.venv-demo/bin/python`. Use `python3 -m venv` with `python -m pip`, or `uv venv` with `uv pip install --python PATH`. Never `pip` inside a uv environment.
-- Pin versions as the repositories do: `contextplay==0.1.0`, `contextplay@0.1.0`, `--version 0.1.0`, framework pins from each track's `requirements.txt`.
+- Pin versions as the repositories do: `contextplay==0.1.0`, `contextplay@0.1.0`, `--version 0.1.0`, framework pins from `step-by-step/<framework>/requirements.txt` in a quickstart and from each track's `standalone/requirements.txt` elsewhere.
 - Trim output to the lines that matter. Show run IDs as `<run id>`. Never print a digest value in prose: say "the two `answer_request` values match".
 
 ## Verified or marked
@@ -116,14 +113,15 @@ Every command block is run by its owner's `verify/wpN.sh` and its output checked
 
 The rule for marking is about the verify script, not about the page. Mark a block when the script, run with its own defaults, does not execute that exact command for real. Do not mark a block the script does run.
 
+The quickstarts and plays 1 to 5 are the exception. `wp2.sh`, `wp3.sh`, `wp4.sh` and `wp6.sh` run the page's file against a scripted stand-in instead of a provider, and the Python scripts install the page's pins with uv instead of pip. Those pages carry no marker, because each one says that its output comes from a scripted test model.
+
 The clone blocks show the rule at work. No clone block carries a marker:
 
 | Page | What its verify script does with `git clone` | Marked |
 | --- | --- | --- |
-| The six Python quickstarts | `wp2.sh` and `wp3.sh` run the clone for real (`CONTEXTPLAY_VERIFY_CLONE=1` is the default) | No |
-| `quickstarts/go.md` | Runs `git clone --recurse-submodules` unless a populated core is supplied | No |
-| `quickstarts/java.md` | Nothing on the page runs end to end without JDK 25, so one page-level marker under the capability line covers every block | Once, for the page |
-| `playbook/README.md` | `wp6.sh` runs the clone for real (`CONTEXTPLAY_VERIFY_CLONE=1` is the default) | No |
+| The six Python quickstarts and the playbook | The pages have no clone. `wp2.sh`, `wp3.sh` and `wp6.sh` clone the examples repository (`CONTEXTPLAY_VERIFY_CLONE=1` is the default) to check each page against its file. They call no provider | No |
+| `quickstarts/go.md`, `quickstarts/java.md` | `wp4.sh` clones core unless `CONTEXTPLAY_CORE_DIR` names a checkout | No |
+| `gallery/offline-files.md` | `wp5.sh` copies a local checkout. `wp2.sh` runs the same clone | No |
 | `start/first-replay.md` | `wp1.sh` does not clone. It copies the files from the working tree, because `start/` is on `main` only after this branch merges | No, as an exception. Run the clone once from `main` after the merge, as [Publish order](#publish-order) requires |
 
 Prefer making the script run the command over keeping a marker. When a whole page cannot run on the test machine, use one marker at the top instead of one per block.
@@ -150,7 +148,7 @@ cp -r ../contextplay-examples "$WORK/core/examples"
 
 ### Publish order
 
-Absolute links say `blob/main`, so the target must be on `main` before the page that links to it is published. Pages in `contextplay-docs` and the other repositories that link into this program follow this order:
+Absolute links say `blob/main`, so the target must be on `main` before the page that links to it is published. The other way round, a page here that links to a new handbook page or example file waits until that one is on `main`: run `git fetch` in the other checkouts, then `scripts/check_links.py`. Pages in `contextplay-docs` and the other repositories that link into this program follow this order:
 
 1. Merge this repository's branch first.
 2. Check the other repository's page against `main` of this repository. For the handbook entry page:
@@ -167,12 +165,12 @@ A run on this repository's own pages checks `contextplay-tutorials` links in the
 ## Data and safety
 
 - Synthetic fixtures only: Orbit in Hall B at 10:30, North Pier low tide at 06:40 and 17:25, parcel P-104 glass jars, Cedar Parts GX-42 kits, release notes v2.1, the slides title.
-- Offline by default. Network only for installs and clones, said once per page.
+- Offline by default. Network only for installs and clones, said once per page. The quickstarts and plays 1 to 5 are the exception: they call Claude or OpenAI with the reader's own key, written as `paste-your-key-here`.
 - No secrets, tokens, real endpoints or email addresses. Loopback only for servers: `127.0.0.1:8417`.
 
 ## Diagrams
 
-Model new SVGs on `brand/replay-paths.svg`. Hand-written, under 6 KB, `viewBox="0 0 800 H"`, `role="img"` with `<title>` and `<desc>`, a Paper card with `rx="16"`, system fonts. Colours: Paper `#faf9f6`, Ink `#252033`, Violet `#5137a4`, Lilac `#b5a0ee`, Mist `#f0eafb`, White, Muted `#605970`, Rule `#ded7e7`. No gradients, filters, animation, scripts, raster images or Mermaid. Never show state by colour alone: a skipped step also says "Skipped". Violet fill marks the selected or executed call; any other Violet node carries a state word such as "Decision" or "Metadata only". One image per page, with alt text that states what it shows.
+Model new SVGs on `brand/replay-paths.svg`. Hand-written, under 6 KB, `viewBox="0 0 800 H"`, `role="img"` with `<title>` and `<desc>`, a Paper card with `rx="16"`, system fonts. Colours: Paper `#faf9f6`, Ink `#252033`, Violet `#5137a4`, Lilac `#b5a0ee`, Mist `#f0eafb`, White, Muted `#605970`, Rule `#ded7e7`. No gradients, filters, animation, scripts, raster images or Mermaid. Never show state by colour alone: a skipped step also says "Skipped". Violet fill marks the selected or executed call; any other Violet node carries a state word such as "Decision" or "Metadata only". One image per page, with alt text that states what it shows. A page that uses Studio may show a screenshot instead: a PNG in `brand/`, cropped to the card that the step names.
 
 Diagrams render at about 400 px wide on a phone, half their 800-unit size. Keep notes at 16 px or more and labels at 18 px, keep notes to one short line, and leave at least 26 units between any node and the card edge. A title or alt text that says "every" must be true of every page that shows the image.
 

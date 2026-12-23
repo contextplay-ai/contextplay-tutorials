@@ -6,14 +6,6 @@ The first replay tried "Today:" for you. Now the museum asks about "Welcome:". W
 
 Everything on this page runs on your machine with synthetic data. No server, account or model key.
 
-## What you will see
-
-| Check | Expected result |
-| --- | --- |
-| Unchanged answer | Visitor information: Orbit opens at 10:30 in Hall B. |
-| Candidate with your wording | Welcome: Orbit opens at 10:30 in Hall B. |
-| Edit on a field the release does not have | `ValueError: unknown step or field` |
-
 ## 1. Read the four parts of the app
 
 Open [first_replay.py](first_replay.py). These lines are the whole app.

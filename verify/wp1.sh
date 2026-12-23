@@ -35,19 +35,8 @@ cp "$root/tutorial.py" "$root/config.yaml" "$copy/"
 cp "$root/start/first_replay.py" "$root/start/first_report.py" "$copy/start/"
 
 # before-you-begin.md: install check
-for tool in "python3 --version" "uv --version" "cargo --version" "node --version" "go version" "java -version"; do
-  if command -v "${tool%% *}" >/dev/null 2>&1; then
-    if $tool >"$work/tool.log" 2>&1; then
-      pass "$tool"
-    elif grep -Fq "Unable to locate a Java Runtime" "$work/tool.log"; then
-      # macOS ships a java stub that exists without a JDK behind it.
-      skip "$tool" "not installed"
-    else
-      fail "$tool"
-    fi
-  else
-    skip "$tool" "not installed"
-  fi
+for tool in "python3 --version" "git --version"; do
+  if $tool >"$work/tool.log" 2>&1; then pass "$tool"; else fail "$tool"; fi
 done
 if "$python" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))'; then
   pass "python is 3.11 or newer ($("$python" --version))"
@@ -73,7 +62,7 @@ expect "start/first_replay.py" "$work/first.txt" \
   "Answer request matches across scopes: yes" \
   "Release unchanged: yes"
 
-# before-you-begin.md: the SDK check, run after the install
+# The version that the install line of first-replay.md gave
 .venv-start/bin/python -c 'from importlib.metadata import version; print("sdk", version("contextplay"))' \
   >"$work/sdk.txt" 2>&1 || true
 expect "sdk version check" "$work/sdk.txt" "sdk 0.1.0"
@@ -130,7 +119,7 @@ else
   fail "first_report.py workflow grep (see $work/report-wf.txt)"
 fi
 
-# first-replay.md step 3 and read-the-report.md: tutorial.py in both orders
+# The labs' tutorial.py in both orders
 .venv-start/bin/python tutorial.py >"$work/tutorial.txt" 2>&1 || true
 .venv-start/bin/python tutorial.py --workflow-first >"$work/tutorial-wf.txt" 2>&1 || true
 for out in tutorial.txt tutorial-wf.txt; do
@@ -146,22 +135,15 @@ else
   fail "tutorial.py reports differ between orders"
 fi
 
-# before-you-begin.md: the planner check. The planner is also used by the launcher check below.
+# The planner, for the launcher check below.
 planner="${CONTEXTPLAY_PLANNER_EXECUTABLE:-}"
 if [ -z "$planner" ] && command -v cargo >/dev/null 2>&1; then
   if cargo install -q --locked contextplay-plan --version 0.1.0 --root "$work/plan" >"$work/cargo.log" 2>&1; then
     planner="$work/plan/bin/contextplay-plan"
   fi
 fi
-if [ -z "$planner" ]; then
-  skip "planner ready check" "no planner and no cargo"
-else
-  CONTEXTPLAY_PLANNER_EXECUTABLE="$planner" \
-    bash -c 'test -x "$CONTEXTPLAY_PLANNER_EXECUTABLE" && echo "planner ready"' >"$work/planner.txt" 2>&1 || true
-  expect "planner ready check" "$work/planner.txt" "planner ready"
-fi
 
-# read-the-report.md: field names by tool, from source and from real runs
+# glossary.md: field names by tool, from source and from real runs
 if [ -d "$examples" ]; then
   expect "lab field names in source" "$examples/lab/experiment.py" \
     '"steps"' '"answer"' '"answer_request"' '"catalog_reads"' '"messages_staged"' '"provider_evidence"' '"scope"' '"release"'
@@ -195,8 +177,8 @@ else
   skip "field names by tool" "examples checkout not found at $examples"
 fi
 
-# The SVGs used by the start pages
-for svg in learning-path observe-vs-replay; do
+# The picture in reference/faq.md
+for svg in observe-vs-replay; do
   file="$root/brand/$svg.svg"
   if "$python" -c 'import sys, xml.etree.ElementTree as E; E.parse(sys.argv[1])' "$file" \
     && grep -Fq 'role="img"' "$file" && grep -Fq '<title id="title">' "$file" && grep -Fq '<desc id="desc">' "$file" \

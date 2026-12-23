@@ -1,11 +1,12 @@
-# Machine-readable list of every example in the gallery. gallery/README.md shows the same rows.
+# Machine-readable list of every offline example file. gallery/offline-files.md shows the same rows.
 # Paths are relative to the root of the repository named in `repo`.
 # `source` names a file in which `quote` appears verbatim. `source: run` means the
 # string was copied from a run, and verify/wp5.sh repeats that run when it can.
 # Checked by verify/wp5.sh against local checkouts of the three repositories.
-# `install` is the path letter from start/before-you-begin.md needed to run and observe.
-# Replay on a standalone chain always needs path B+. `guide` names a program page
-# that walks through the entry when it is not a quickstart.
+# `install` is the setup letter from gallery/offline-files.md needed to run and observe.
+# Replay on a standalone chain always needs B+. `quickstart` names the quickstart
+# for the same framework.
+# `guide` names a program page that walks through the entry.
 format: 1
 
 repositories:

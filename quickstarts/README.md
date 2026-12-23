@@ -7,55 +7,25 @@
 
 # Pick your framework
 
-Each quickstart takes one small example in your framework, runs it unchanged, then tries one edit to one call without touching the source.
+Change one instruction in a small app and read the old and the new answer side by side. Each quickstart calls a real Claude or OpenAI model, billed to your key: three short calls in Python and Node.js, one in Go and Java.
 
 [Start here](../start/README.md) · [Quickstarts](README.md) · [Playbook](../playbook/README.md) · [Glossary](../reference/glossary.md)
 
-Every example uses synthetic data and a deterministic offline model. No server, account or model key. Installs use the network once. If you have not run a replay yet, do [your first replay](../start/first-replay.md) first. It needs only Git and Python.
+| Quickstart | What you need | Time | Then build |
+| --- | --- | ---: | --- |
+| [LangGraph](langgraph.md) | Python 3.11 or later, an Anthropic or OpenAI key | 5 min | [Five LangGraph examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-langgraph.html) |
+| [LangChain](langchain.md) | Python 3.11 or later, an Anthropic or OpenAI key | 5 min | [Five LangChain examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-langchain.html) |
+| [Deep Agents](deepagents.md) | Python 3.11 or later, an Anthropic or OpenAI key | 5 min | [Five Deep Agents examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-deepagents.html) |
+| [Google ADK](adk.md) | Python 3.11 or later, an Anthropic or OpenAI key | 5 min | [Five Google ADK examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-adk.html) |
+| [CrewAI](crewai.md) | Python 3.11 to 3.13, an Anthropic or OpenAI key | 5 min | [Five CrewAI examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-crewai.html) |
+| [Plain Python](python.md) | Python 3.11 or later, an Anthropic key | 5 min | [Five Plain Python examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-python.html) |
+| [Node.js](node.md) | Node.js 20 or later, an Anthropic key | 5 min | [Five Node.js examples](https://contextplay-ai.github.io/contextplay/docs/handbook/example-node.html) |
+| [Go](go.md) | Go 1.25 or later, Git, an Anthropic key | 10 min | [Watch a call fail](https://contextplay-ai.github.io/contextplay/docs/handbook/example-go.html#5-watch-a-call-fail) |
+| [Java](java.md) | JDK 25 or later, Git, an Anthropic key | 10 min | [Watch a call fail](https://contextplay-ai.github.io/contextplay/docs/handbook/example-java.html#5-watch-a-call-fail) |
 
-## Choose a quickstart
+Go and Java record that a call ran, without its text. To edit and replay a call, use Python or Node.js.
 
-**Run** executes the example unchanged. **Observe** records which calls ran, without their text. **Replay** runs an edited call in [prompt scope](../reference/glossary.md#prompt-scope) and [workflow scope](../reference/glossary.md#workflow-scope) and compares both answers.
-
-| Quickstart | [Example story](../gallery/fixtures.md) | Run | Observe | Replay | Needs | Time |
-| --- | --- | --- | --- | --- | --- | ---: |
-| [Plain Python](python.md) | Parcel label | Yes | Yes | Yes | Python 3.13, uv, Rust | 15 min |
-| [LangGraph](langgraph.md) | Tide board gate | Yes | Yes | Yes | Python 3.13, uv, Rust | 20 min |
-| [LangChain](langchain.md) | Tide board gate | Yes | Yes | Yes | Python 3.13, uv, Rust | 20 min |
-| [Deep Agents](deepagents.md) | Tide board gate | Yes | Yes | Yes | Python 3.13, uv, Rust | 20 min |
-| [Google ADK](adk.md) | Inventory dispatch | Yes | Yes | Yes | Python 3.13, uv, Rust, own environment | 20 min |
-| [CrewAI](crewai.md) | Inventory dispatch | Yes | Yes | Yes | Python 3.13 only, uv, Rust, own environment | 20 min |
-| [Node.js](node.md) | Tide board gate | Yes | Not covered | Yes, plain functions | Node.js 20+ | 10 min |
-| [Go](go.md) | Museum answer | Yes | Yes | No | Go 1.22+, core checkout | 15 min |
-| [Java](java.md) | Museum answer | Yes, not run by the authors | Yes, not run by the authors | No | JDK 25+, Git, uv with Python 3.13, `gofmt` from Go 1.22+, core checkout | 20 min |
-
-The six Python quickstarts use a clone of the [examples repository](https://github.com/contextplay-ai/contextplay-examples), the SDK from PyPI and the planner from crates.io. Give each framework its own environment. Google ADK and CrewAI must not share one. The [version table](../start/before-you-begin.md#versions) lists every version once.
-
-Node.js has no framework adapters. You pass plain functions to `Experiment`. Go and Java record observations and talk to a remote service. Editing and replay happen in the Python or Node.js SDK.
-
-## The five steps
-
-![Five steps in the six Python quickstarts: run it unchanged, observe the same file, edit one call in prompt scope, run the full workflow with the same edit, and add the hook to your own app.](../brand/quickstart-steps.svg)
-
-| Step | What you get |
-| ---: | --- |
-| 1. Run it unchanged | The example's own answer |
-| 2. Observe the same file | The same answer plus a count of the calls that ran |
-| 3. Change the context for one call | Baseline and candidate answers in prompt scope |
-| 4. Run the full workflow | The same edit in workflow scope, with the upstream call |
-| 5. Add this to your own app | The one hook for your framework, run once |
-
-Node.js runs steps 3 and 4 with plain functions and has no observe step. Go and Java run steps 1 and 2, then say where editing happens instead.
-
-The Java page was not run end to end by the authors, whose test machine has JDK 21. Its commands and expected values come from the [JVM museum README](https://github.com/contextplay-ai/contextplay-examples/blob/main/jvm/README.md).
-
-## Before you pick
-
-- The quickstarts edit one call in a two-call chain. Larger graphs and teams can be observed. Replaying them needs explicit integration.
-- A matching answer on a fixture says nothing about model quality or production capacity.
-- The launchers run trusted, reviewed, offline scripts. They provide process separation, not an OS sandbox.
-
-When a command fails, check [Troubleshooting](../reference/troubleshooting.md). Words like arm, digest and scope are in the [Glossary](../reference/glossary.md).
+No key yet? [Your first replay](../start/first-replay.md) makes the same comparison with a stand-in for the model. Trying a second framework? Open a new terminal first, so that an old `MODEL` setting does not carry over.
 
 ## License
 
